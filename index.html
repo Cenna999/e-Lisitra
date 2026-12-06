@@ -11,8 +11,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="e-lisitra">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>setTimeout(function(){var s=document.getElementById("splash");if(s&&!window.__ok){var f=/^fr/i.test(navigator.language);s.innerHTML='<button onclick="location.reload()" style="color:#f4f4f4;font:600 15px system-ui;padding:14px 22px;border:1px solid #444;border-radius:14px;background:none">'+(f?"Recharger":"Reload")+"</button>"}},6000)</script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -127,25 +125,11 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
 .in{height:50px;width:100%;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);font-size:15px;outline:0}
 .in:focus{border-color:var(--ink)}
 .lbl{font-size:12.5px;font-weight:600;color:var(--mut);margin-top:4px}
-
-#splash{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;background:#121212;transition:opacity .3s}
-#splash.out{opacity:0;pointer-events:none}
-#splash img{border-radius:24px;animation:breath 1.8s ease-in-out infinite}
-#splash i{width:20px;height:20px;border-radius:50%;border:2px solid #333;border-top-color:#f4f4f4;opacity:0;animation:spin .8s linear infinite,show .3s .9s forwards}
-@keyframes breath{50%{transform:scale(.94);opacity:.8}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes show{to{opacity:1}}
-.wc .ill{align-items:center;text-align:center}
-.lgo{width:96px;height:96px;border-radius:28px;display:block;margin:0 auto 26px;box-shadow:0 12px 32px rgba(0,0,0,.2)}
-.bn{font-size:34px!important}.wl .slg{font-size:19px;font-weight:600;color:var(--ink)}.wl .mini{margin-top:12px;max-width:290px}
-.wl .ill>.btn{margin-top:20px}.wl .ghost{margin-top:10px}
-.upd{position:absolute;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;border-radius:16px;background:var(--ink);color:var(--on);font-size:14px;font-weight:600;animation:in .25s}
-.upd button{height:36px;padding:0 14px;border-radius:10px;background:var(--on);color:var(--ink);font-weight:600}
-.tour{margin:20px 20px 0;padding:16px 16px 4px}
-.tr{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="stage"><div id="phone"><div id="splash"><img src="icon-192.png" width="88" height="88" alt=""><i></i></div><div id="view"></div><nav id="tabs" hidden></nav><div id="sheet"></div></div></div>
+<div id="stage"><div id="phone"><div id="view"></div><nav id="tabs" hidden></nav><div id="sheet"></div></div></div>
 <script>
 
 const $=s=>document.querySelector(s);
@@ -158,14 +142,11 @@ const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return y
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
 const ws=s=>add(s,-((new Date(s+'T00:00').getDay()+6)%7));
 let DB={onb:0,projects:[{n:'Personal',c:COL[0]}],tasks:[],notes:[],events:[]};
-let ERR=null;
-try{localStorage.setItem('elisitra.t','1');localStorage.removeItem('elisitra.t')}catch{ERR='store'}
-try{const raw=localStorage.getItem(KEY);if(raw)Object.assign(DB,JSON.parse(raw)||{})}catch{ERR='corrupt';try{if(!localStorage.getItem(KEY+'.bak'))localStorage.setItem(KEY+'.bak',localStorage.getItem(KEY))}catch{}}
-['projects','tasks','notes','events'].forEach(k=>{if(!Array.isArray(DB[k]))DB[k]=[]});if(!DB.projects.length)DB.projects=[{n:'Personal',c:COL[0]}];
+try{Object.assign(DB,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch{}};
 const DICT={
 "Today":["Aujourd’hui","Anio"],"Notes":["Notes","Fanamarihana"],"Note":["Note","Fanamarihana"],"Projects":["Projets","Tetikasa"],"Calendar":["Calendrier","Kalandrie"],"Progress":["Progrès","Fandrosoana"],"Tasks":["Tâches","Asa"],
-"Settings":["Réglages","Fikirakirana"],"Plan, write and track":["Planifiez, rédigez et suivez", "Alamino, soraty ary araho"],"Tasks, notes, calendar and progress in one calm place.":["Tâches, notes, calendrier et progrès dans un seul endroit calme.", "Asa, fanamarihana, kalandrie ary fandrosoana amin’ny toerana mangina iray."],"Make it yours":["Personnalisez", "Ataovy anao"],"Choose a language and a look. You can change both later in Settings.":["Choisissez une langue et un thème. Modifiable plus tard dans les Réglages.", "Mifidiana fiteny sy endrika. Azo ovaina any amin’ny Fikirakirana any aoriana."],"Install on your phone":["Installez sur votre téléphone", "Apetraho ao amin’ny findainao"],"Open it from your home screen, full screen and offline.":["Ouvrez-la depuis l’écran d’accueil, en plein écran et hors ligne.", "Sokafy avy amin’ny efijery fandraisana, feno efijery ary tsy mila internet."],"In Safari, tap Share, then Add to Home Screen.":["Dans Safari, touchez Partager, puis Sur l’écran d’accueil.", "Ao amin’ny Safari, tsindrio ny Hizara, avy eo Ampio amin’ny efijery fandraisana."],"On iPhone, open this page in Safari to install.":["Sur iPhone, ouvrez cette page dans Safari pour installer.", "Amin’ny iPhone, sokafy ity pejy ity ao amin’ny Safari mba hametrahana azy."],"Open the browser menu, then Install app or Add to Home screen.":["Ouvrez le menu du navigateur, puis Installer l’application ou Ajouter à l’écran d’accueil.", "Sokafy ny menio an’ny mpitety, avy eo Apetraho ny rindranasa na Ampio amin’ny efijery fandraisana."],"Install":["Installer", "Apetraho"],"Install app":["Installer l’application", "Apetraho ny rindranasa"],"Not now":["Plus tard", "Tsy izao"],"Stay on time":["Restez dans les temps", "Aza tara"],"e-Lisitra can remind you of tasks due today when you leave the app. Nothing is sent to a server.":["e-Lisitra peut vous rappeler les tâches du jour quand vous quittez l’application. Rien n’est envoyé à un serveur.", "Afaka mampahatsiahy ny asa tokony vita anio ny e-Lisitra rehefa mivoaka ny rindranasa ianao. Tsy misy alefa any amin’ny serveur."],"Allow reminders":["Autoriser les rappels", "Avelao ny fampahatsiahivana"],"Reminders":["Rappels", "Fampahatsiahivana"],"On":["Activés", "Mandeha"],"Off":["Désactivés", "Tsy mandeha"],"Notifications are blocked in your browser settings.":["Les notifications sont bloquées dans les réglages du navigateur.", "Voasakana ao amin’ny fikirakirana ny mpitety ny fampandrenesana."],"Storage is unavailable":["Stockage indisponible", "Tsy azo ampiasaina ny fitahirizana"],"Your browser blocks local storage. You can continue, but changes will be lost when you close the app.":["Votre navigateur bloque le stockage local. Vous pouvez continuer, mais les modifications seront perdues à la fermeture.", "Voasakana ao amin’ny mpitety ny fitahirizana. Afaka manohy ianao, fa ho very ny fanovana rehefa akatona ny rindranasa."],"Saved data unreadable":["Données illisibles", "Tsy vakina ny angona voatahiry"],"A copy of the unreadable data was kept on this device. You can continue with a fresh start.":["Une copie des données illisibles a été conservée sur cet appareil. Vous pouvez continuer sur une base neuve.", "Voatahiry ao amin’ity fitaovana ity ny kopian’ny angona tsy vakina. Afaka manohy amin’ny fanombohana vaovao ianao."],"Continue anyway":["Continuer quand même", "Tohizo foana"],"Something went wrong":["Un problème est survenu", "Nisy olana"],"Your data stays on this device.":["Vos données restent sur cet appareil.", "Mijanona ao amin’ity fitaovana ity ny angonao."],"Reload":["Recharger", "Averina"],"Update ready":["Mise à jour prête", "Vita ny fanavaozana"],"Add your first task":["Ajoutez votre première tâche", "Ampio ny asa voalohany"],"Create a project":["Créez un projet", "Mamorona tetikasa"],"Write a note":["Écrivez une note", "Manoratra fanamarihana"],"Hide":["Masquer", "Afeno"],"Theme":["Thème","Lohamilina"],"Auto":["Auto","Mandeha ho azy"],"Light":["Clair","Mazava"],"Dark":["Sombre","Maizina"],"Language":["Langue","Fiteny"],"Close":["Fermer","Akatona"],"Export backup":["Exporter une sauvegarde","Hamoaka tahiry"],"Import backup":["Importer une sauvegarde","Hampiditra tahiry"],
+"Settings":["Réglages","Fikirakirana"],"Theme":["Thème","Lohamilina"],"Auto":["Auto","Mandeha ho azy"],"Light":["Clair","Mazava"],"Dark":["Sombre","Maizina"],"Language":["Langue","Fiteny"],"Close":["Fermer","Akatona"],"Export backup":["Exporter une sauvegarde","Hamoaka tahiry"],"Import backup":["Importer une sauvegarde","Hampiditra tahiry"],
 "Replace current data with this backup?":["Remplacer les données actuelles par cette sauvegarde ?","Soloina ity tahiry ity ny angona ankehitriny?"],"Invalid backup file":["Fichier de sauvegarde invalide","Tsy mety ny rakitra tahiry"],
 "Due soon":["Bientôt dû","Akaiky ny fe-potoana"],"tasks this week":["tâches cette semaine","asa amin’ity herinandro ity"],"Overdue":["En retard","Tara"],"All clear":["Rien en retard","Tsy misy tara"],"Up next":["À suivre","Manaraka"],"See all":["Tout voir","Hijery daholo"],
 "No open tasks. Tap + to add one.":["Aucune tâche en cours. Appuie sur + pour en ajouter.","Tsy misy asa ho vita. Tsindrio ny + hanampiana."],
@@ -202,20 +183,9 @@ const defP=()=>{if(!DB.tasks.length&&DB.projects.length==1&&['Personal','Personn
 const langSeg=()=>`<div class="seg lang">${[['en','English'],['fr','Français'],['mg','Malagasy']].map(([l,n])=>`<button class="${l==LANG?'on':''}" data-a="lang" data-v="${l}">${n}</button>`).join('')}</div>`;
 const themeSeg=()=>`<div class="seg lang">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([l,n])=>`<button class="${(DB.theme||'auto')==l?'on':''}" data-a="theme" data-v="${l}">${tr(n)}</button>`).join('')}</div>`;
 const applyTheme=()=>{const t=DB.theme||'auto';document.documentElement.dataset.theme=t;const d=t=='dark'||(t=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0a0a0a':'#f6f6f6'};
-const STD=matchMedia('(display-mode:standalone)').matches||!!navigator.standalone,UA=navigator.userAgent,OS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Android/i.test(UA)?'and':'oth',SAF=/Safari/.test(UA)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
-let DEF=null,GO=0;
-const SEQ=['w0','setup','w1','w2','w3','inst','notif'],skp=k=>k=='inst'?STD:k=='notif'?!('Notification'in window)||Notification.permission!='default':0;
-const nxt=k=>{let i=SEQ.indexOf(k)+1;while(i<SEQ.length&&skp(SEQ[i]))i++;return i<SEQ.length?SEQ[i]:'start'};
-const nb=n=>`data-a="${n=='start'?'start':'go'}" data-v="${n}"`;
-const hideSplash=()=>{const e=$('#splash');if(!e)return;e.classList.add('out');setTimeout(()=>e.remove(),350)};
-const finish=()=>{DB.onb=1;S.back=0;save();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}S.scr='app';S.tab='Today';render(1)};
-const remind=()=>{try{if(!DB.rem||!('Notification'in window)||Notification.permission!='granted'||DB.lastRem==TODAY()||S.scr!='app')return;const n=DB.tasks.filter(t=>!t.done&&t.due&&t.due<=TODAY()).length;if(!n)return;navigator.serviceWorker.ready.then(r=>{r.showNotification('e-Lisitra',{body:pn(n,'task left'),icon:'icon-192.png',badge:'icon-192.png',tag:'daily'});DB.lastRem=TODAY();save()})}catch{}};
-const upd=w=>{if($('.upd'))return;const b=document.createElement('div');b.className='upd';b.innerHTML=`<span>${tr('Update ready')}</span><button>${tr('Reload')}</button>`;b.querySelector('button').onclick=()=>{GO=1;w.postMessage('SKIP_WAITING')};$('#phone').append(b)};
-const tour=()=>{if(DB.tour)return'';const st=[[DB.tasks.length>0,'Add your first task','task'],[DB.projects.length>1,'Create a project','proj'],[DB.notes.length>0,'Write a note','note']];if(st.every(x=>x[0])){DB.tour=1;save();return''}
- return`<div class="card tour"><div class="sh" style="padding:0 0 10px"><h2>${tr('Get started')}</h2><span data-a="hide">${tr('Hide')}</span></div>${st.map(([d,t,a])=>`<div class="tr ${d?'done':''}" data-a="tr" data-v="${a}"><span class="cb">${d?ic('check',12):''}</span><span class="tt">${tr(t)}</span></div>`).join('')}</div>`};
 const prune=()=>{if(S.tab=='Note'){const n=DB.notes.find(x=>x.id==S.note);if(n&&!n.body.replace(/#/g,'').trim()){DB.notes=DB.notes.filter(x=>x!=n);save()}}};
 
-const S={scr:ERR?'err':DB.onb?'app':'w0',back:0,tab:'Today',seg:{tasks:'List',prog:'Week',note:'Preview'},day:TODAY(),note:null,q:'',search:0,edit:null};
+const S={scr:DB.onb?'app':'w1',tab:'Today',seg:{tasks:'List',prog:'Week',note:'Preview'},day:TODAY(),note:null,q:'',search:0,edit:null};
 const TABS=[['Today','clock'],['Notes','notes'],['Projects','proj'],['Calendar','cal'],['Progress','prog']];
 const pc=n=>(DB.projects.find(p=>p.n==n)||{}).c||'#5c5c5c';
 const late=t=>!t.done&&t.due&&t.due<TODAY();
@@ -243,19 +213,13 @@ function md(s){let o='',code=0;const inl=x=>esc(x).replace(/`([^`]+)`/g,'<code>$
  else if(m=l.match(/^\$\$(.*)\$\$$/))o+=`<div class="fm">${esc(m[1])}</div>`;
  else if(l.trim())o+=`<p>${inl(l)}</p>`});return code?o+'</pre>':o}
 
-function wel(i,t,p,ill,last){return`<div class="wl">${langSeg()}<button class="skip" data-a="start">${tr('Skip')}</button><div class="ill">${ill}</div><div class="dots">${[1,2,3].map(x=>`<i class="${x==i?'on':''}"></i>`).join('')}</div><h2>${t}</h2><p>${p}</p><button class="btn" style="margin-top:24px" ${nb(nxt('w'+i))}>${tr(nxt('w'+i)=='start'?'Get started':'Continue')}</button></div>`}
+function wel(i,t,p,ill,last){return`<div class="wl">${langSeg()}<button class="skip" data-a="start">${tr('Skip')}</button><div class="ill">${ill}</div><div class="dots">${[1,2,3].map(x=>`<i class="${x==i?'on':''}"></i>`).join('')}</div><h2>${t}</h2><p>${p}</p><button class="btn" style="margin-top:24px" data-a="${last?'start':'go'}" data-v="w${i+1}">${tr(last?'Get started':'Continue')}</button></div>`}
 const V={
- w0:()=>`<div class="wl wc"><button class="skip" data-a="start">${tr('Skip')}</button><div class="ill"><img class="lgo" src="icon-192.png" width="96" height="96" alt="e-Lisitra"><h2 class="bn">e-Lisitra</h2><p class="slg">${tr('Plan, write and track')}</p><p class="mini">${tr('Tasks, notes, calendar and progress in one calm place.')}</p></div><button class="btn" ${nb('setup')}>${tr('Get started')}</button></div>`,
- setup:()=>`<div class="wl"><button class="skip" data-a="start">${tr('Skip')}</button><div class="ill" style="justify-content:flex-start;padding-top:28px"><h2>${tr('Make it yours')}</h2><p>${tr('Choose a language and a look. You can change both later in Settings.')}</p><div class="lbl" style="margin:32px 0 8px">${tr('Language')}</div>${langSeg()}<div class="lbl" style="margin:22px 0 8px">${tr('Theme')}</div>${themeSeg()}</div><button class="btn" ${nb(nxt('setup'))}>${tr('Continue')}</button></div>`,
- inst:()=>{const nx=S.back?'start':nxt('inst'),m=DEF?'Open it from your home screen, full screen and offline.':OS=='ios'?(SAF?'In Safari, tap Share, then Add to Home Screen.':'On iPhone, open this page in Safari to install.'):'Open the browser menu, then Install app or Add to Home screen.';
-  return`<div class="wl wc">${S.back?'':`<button class="skip" data-a="start">${tr('Skip')}</button>`}<div class="ill"><img class="lgo" src="icon-192.png" width="96" height="96" alt=""><h2>${tr('Install on your phone')}</h2><p class="mini">${tr(m)}</p></div>${DEF?`<button class="btn" data-a="pwa">${tr('Install')}</button><button class="btn o ghost" ${nb(nx)}>${tr('Not now')}</button>`:`<button class="btn" ${nb(nx)}>${tr(S.back?'Close':'Continue')}</button>`}</div>`},
- notif:()=>`<div class="wl"><button class="skip" data-a="start">${tr('Skip')}</button><div class="ill"><div class="card nc" style="pointer-events:none"><div class="tg">e-Lisitra<em>${tr('just now')}</em></div><h3>${pn(2,'task left')}</h3></div></div><h2>${tr('Stay on time')}</h2><p>${tr('e-Lisitra can remind you of tasks due today when you leave the app. Nothing is sent to a server.')}</p><button class="btn" style="margin-top:24px" data-a="perm">${tr('Allow reminders')}</button><button class="btn o ghost" data-a="start">${tr('Not now')}</button></div>`,
- err:()=>`<div class="wl wc"><div class="ill"><h2>${tr(ERR=='store'?'Storage is unavailable':'Saved data unreadable')}</h2><p class="mini">${tr(ERR=='store'?'Your browser blocks local storage. You can continue, but changes will be lost when you close the app.':'A copy of the unreadable data was kept on this device. You can continue with a fresh start.')}</p></div><button class="btn" data-a="ok">${tr('Continue anyway')}</button></div>`,
  w1:()=>wel(1,tr('Plan every task, project by project'),tr('Capture tasks, group them into projects and see what is due today at a glance.'),rowH(tr('Review the outline'),`${tr('Personal')} · ${pn(2,'day late')}`,0,'2000-01-01')+rowH(tr('Write the launch note'),`${tr('Personal')} · ${tr('today')}`,0,'')+rowH(tr('Prepare the demo'),`${tr('Personal')} · ${tr('done')} ${ago(Date.now()-72e4)}`,1)),
  w2:()=>wel(2,tr('Notes that do more than text'),tr('Write in Markdown with checklists, headings, code and formulas.'),`<div class="card nc"><div class="tg">${tr('Maths')}<em>${tr('Edited')} ${ago(Date.now()-3*864e5)}</em></div><h3>Euler</h3><p>${tr('A formula, a diagram and a checklist in the same note.')}</p><div class="fm">E = mc²</div>${fl()}</div>`),
  w3:()=>wel(3,tr('Stay on track, every week'),tr('Calendar and progress live together. Everything is stored on your phone and works offline.'),ev({id:0,t:tr('Prepare the demo'),s:'11:00',e:'12:00'})+`<div class="stats" style="padding:0"><div class="card stat"><span class="l">${tr('Done')}</span><b>12 / 18</b><span>66% ${tr('complete')}</span></div><div class="card stat"><span class="l">${tr('Streak')}</span><b>${pn(9,'day')}</b><span>${tr('best')}: ${pn(14,'day')}</span></div></div>`,1),
  Today:()=>{const td=TODAY(),o=DB.tasks.filter(t=>!t.done),lt=o.filter(late),soon=o.filter(t=>t.due>=td&&t.due<=add(td,7)),t0=new Date(td+'T00:00').getTime(),dd=DB.tasks.filter(t=>t.done&&t.at>=t0).length,pl=dd+o.filter(t=>t.due&&t.due<=td).length,v=pl?Math.round(dd/pl*100):0,R=26,C=2*Math.PI*R;
-  return hd('Today',fmt(td,{weekday:'long',month:'long',day:'numeric'}),{x:`<button class="ib" data-a="set" aria-label="${tr('Settings')}">${ic('gear')}</button>`})+`<div class="card hero"><svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle class="rt" cx="32" cy="32" r="${R}"/><circle class="rv" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v/100)}" transform="rotate(-90 32 32)"/></svg><div><b>${pn(o.length,'task left')}</b><span>${dd} / ${pl} ${tr('done')} · ${v}%</span></div></div><div class="stats"><div class="card stat"><span class="l">${tr('Due soon')}</span><b>${soon.length}</b><span>${tr('tasks this week')}</span></div><div class="card stat"><span class="l">${tr('Overdue')}</span><b>${lt.length}</b><span>${lt.length?esc(lt[0].t):tr('All clear')}</span></div></div>${tour()}<div class="sh"><h2>${tr('Up next')}</h2><span data-a="tab" data-v="Projects">${tr('See all')}</span></div>`+(o.length?srt(o).slice(0,4).map(row).join(''):emptyS('No open tasks. Tap + to add one.','check'))+`<div class="sh" style="padding-top:0"><h2>${tr('Projects')}</h2></div>`+DB.projects.slice(0,3).map(projC).join('')+'<div style="height:24px"></div>'},
+  return hd('Today',fmt(td,{weekday:'long',month:'long',day:'numeric'}),{x:`<button class="ib" data-a="set" aria-label="${tr('Settings')}">${ic('gear')}</button>`})+`<div class="card hero"><svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle class="rt" cx="32" cy="32" r="${R}"/><circle class="rv" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v/100)}" transform="rotate(-90 32 32)"/></svg><div><b>${pn(o.length,'task left')}</b><span>${dd} / ${pl} ${tr('done')} · ${v}%</span></div></div><div class="stats"><div class="card stat"><span class="l">${tr('Due soon')}</span><b>${soon.length}</b><span>${tr('tasks this week')}</span></div><div class="card stat"><span class="l">${tr('Overdue')}</span><b>${lt.length}</b><span>${lt.length?esc(lt[0].t):tr('All clear')}</span></div></div><div class="sh"><h2>${tr('Up next')}</h2><span data-a="tab" data-v="Projects">${tr('See all')}</span></div>`+(o.length?srt(o).slice(0,4).map(row).join(''):emptyS('No open tasks. Tap + to add one.','check'))+`<div class="sh" style="padding-top:0"><h2>${tr('Projects')}</h2></div>`+DB.projects.slice(0,3).map(projC).join('')+'<div style="height:24px"></div>'},
  Projects:()=>{const m=S.seg.tasks,a=flt(DB.tasks),td=TODAY();let b='';
   if(m=='List')b=srt(a).map(row).join('');
   else if(m=='Board')b=`<div class="col">${[['To do',0],['Done',1]].map(([h,d])=>`<div><h4>${tr(h)}</h4>${srt(a).filter(t=>!!t.done==d).map(t=>`<div class="card kc" data-a="edit" data-v="${t.id}">${esc(t.t)}<small>${esc(t.p)}</small></div>`).join('')}</div>`).join('')}</div>`;
@@ -279,7 +243,7 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  $('#tabs').hidden=!(s=='app'&&S.tab!='Note');$('#tabs').innerHTML=TABS.map(([n,i])=>`<button class="tb ${S.tab==n?'on':''}" data-a="tab" data-v="${n}"><i>${ic(i)}</i>${tr(n)}</button>`).join('');
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
- if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${'Notification' in window?`<button class="btn o" data-a="rem">${tr('Reminders')} · ${DB.rem&&Notification.permission=='granted'?tr('On'):tr('Off')}</button>`:''}${STD?'':`<button class="btn o" data-a="inst">${tr('Install app')}</button>`}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
+ if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
  if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off"><select class="in" id="f2">${DB.projects.map(p=>`<option ${p.n==t.p?'selected':''}>${esc(p.n)}</option>`).join('')}</select><input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
@@ -288,7 +252,7 @@ document.addEventListener('click',e=>{if(e.target.id=='sheet')return sheet();
  const a=e.target.closest('[data-a]');if(!a)return;e.preventDefault();const v=a.dataset.v;
  switch(a.dataset.a){
   case'go':S.scr=v;render(1);break;
-  case'start':finish();break;
+  case'start':DB.onb=1;save();S.scr='app';S.tab='Today';render(1);break;
   case'tab':prune();S.scr='app';S.tab=v;S.q='';S.search=0;render(1);break;
   case'srch':S.search=!S.search;S.q='';render();break;
   case'seg':{const[k,x]=v.split(':');S.seg[k]=x;render();break}
@@ -306,14 +270,7 @@ document.addEventListener('click',e=>{if(e.target.id=='sheet')return sheet();
    else{const o=id?DB.events.find(x=>x.id==id):(DB.events.push({id:Date.now()}),DB.events[DB.events.length-1]);Object.assign(o,{t,date:$('#f4').value||TODAY(),s:$('#f5').value,e:$('#f6').value})}
    save();sheet();render();break}
   case'del':{if(!confirm(tr('Delete this item?')))return;if(v=='note'){DB.notes=DB.notes.filter(n=>n.id!=S.note);S.tab='Notes'}else{const{k,id}=S.edit;DB[k=='task'?'tasks':'events']=DB[k=='task'?'tasks':'events'].filter(x=>x.id!=id);sheet()}save();render(1);break}
-  case'theme':DB.theme=v;save();applyTheme();render();if(S.edit&&S.edit.k=='set')sheet('set');break;
-  case'ok':ERR=null;S.scr=DB.onb?'app':'w0';render(1);break;
-  case'pwa':if(DEF){DEF.prompt();DEF.userChoice.finally(()=>{DEF=null;const n=S.back?'start':nxt('inst');n=='start'?finish():(S.scr=n,render(1))})}break;
-  case'perm':Notification.requestPermission().then(r=>{DB.rem=r=='granted'?1:0;finish()}).catch(finish);break;
-  case'rem':{const P=Notification.permission;if(P=='granted'){DB.rem=DB.rem?0:1;save();sheet('set')}else if(P=='default')Notification.requestPermission().then(r=>{DB.rem=r=='granted'?1:0;save();sheet('set')});else alert(tr('Notifications are blocked in your browser settings.'));break}
-  case'inst':sheet();S.back=1;S.scr='inst';render(1);break;
-  case'hide':DB.tour=1;save();render();break;
-  case'tr':if(v=='note'){S.tab='Notes';render(1);$('[data-a=new]').click()}else{sheet('task');if(v=='proj')setTimeout(()=>$('#f3').focus(),120)}break;
+  case'theme':DB.theme=v;save();applyTheme();render();sheet('set');break;
   case'set':sheet('set');break;
   case'lang':LANG=v;DB.lang=v;defP();save();render();if(S.edit&&S.edit.k=='set')sheet('set');break;
   case'imp':$('#imf').click();break;
@@ -325,17 +282,8 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='f1')doc
 addEventListener('popstate',()=>{if($('#sheet').classList.contains('on'))sheet();else if(S.tab=='Note'){prune();S.tab='Notes';render(1)}});
 document.addEventListener('change',e=>{if(e.target.id!='imf')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tasks)||!Array.isArray(d.notes)||!Array.isArray(d.projects))throw 0;if(!confirm(tr('Replace current data with this backup?')))return;DB=Object.assign({onb:1,events:[]},d);LANG=DB.lang||LANG;save();applyTheme();sheet();render(1)}catch{alert(tr('Invalid backup file'))}};r.readAsText(f)});
 const fit=()=>$('#phone').style.setProperty('--k',Math.min(1,(innerHeight-48)/852));
-addEventListener('resize',fit);fit();applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEF=e;if(S.scr=='inst')render()});
-addEventListener('appinstalled',()=>{DEF=null});
-try{render(1);const q=new URLSearchParams(location.search);if(S.scr=='app'){if(q.get('tab')=='Notes'){S.tab='Notes';render(1)}if(q.get('new')=='task')sheet('task')}if(q.has('tab')||q.has('new'))history.replaceState(0,'',location.pathname);window.__ok=1;hideSplash()}
-catch(e){window.__ok=1;hideSplash();$('#view').innerHTML=`<div class="wl wc"><div class="ill"><h2>${tr('Something went wrong')}</h2><p class="mini">${tr('Your data stays on this device.')}</p></div><button class="btn" onclick="location.reload()">${tr('Reload')}</button></div>`}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)remind()});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(GO)location.reload()});
- navigator.serviceWorker.register('sw.js').then(r=>{const w=x=>x.addEventListener('statechange',()=>{if(x.state=='installed'&&navigator.serviceWorker.controller)upd(x)});
-  if(r.waiting&&navigator.serviceWorker.controller)upd(r.waiting);r.addEventListener('updatefound',()=>w(r.installing));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
+addEventListener('resize',fit);fit();applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);render(1);
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 </script>
 </body>

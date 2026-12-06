@@ -1,51 +1,25 @@
 {
- "id": "./",
- "name": "e-Lisitra",
- "short_name": "e-Lisitra",
- "description": "Planifiez, rédigez et suivez — tasks, notes, calendar and progress",
+ "name": "e-lisitra",
+ "short_name": "e-lisitra",
+ "description": "Tasks, notes, calendar and progress",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#121212",
- "theme_color": "#f6f6f6",
- "categories": [
-  "productivity"
- ],
+ "background_color": "#fafafa",
+ "theme_color": "#fafafa",
  "icons": [
   {
    "src": "icon-192.png",
    "sizes": "192x192",
    "type": "image/png",
-   "purpose": "any"
+   "purpose": "any maskable"
   },
   {
    "src": "icon-512.png",
    "sizes": "512x512",
    "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ],
- "shortcuts": [
-  {
-   "name": "New task",
-   "url": "./?new=task"
-  },
-  {
-   "name": "Notes",
-   "url": "./?tab=Notes"
+   "purpose": "any maskable"
   }
  ]
 }
