@@ -142,9 +142,25 @@ const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return y
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
 const ws=s=>add(s,-((new Date(s+'T00:00').getDay()+6)%7));
 let DB={onb:0,projects:[{n:'Personal',c:COL[0]}],tasks:[],notes:[],events:[]};
-try{Object.assign(DB,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch{}};
+const obj=x=>x&&typeof x=='object'&&!Array.isArray(x),str=x=>x==null?'':String(x);
+const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'',isT=x=>/^\d{2}:\d{2}$/.test(x)?x:'';
+function clean(d){const ids=new Set();let next=Date.now();
+ const list=(a,f)=>(Array.isArray(a)?a:[]).filter(obj).map(x=>{let id=Number(x.id);if(!Number.isSafeInteger(id)||id<=0||ids.has(id))id=next++;ids.add(id);return f({...x,id})});
+ const projects=(Array.isArray(d.projects)?d.projects:[]).filter(p=>obj(p)&&str(p.n)).map(p=>({...p,n:str(p.n),c:/^#[0-9a-f]{6}$/i.test(p.c)?p.c:COL[0]}));
+ const tasks=list(d.tasks,t=>{const o={...t,t:str(t.t),p:str(t.p)||'Personal',due:isD(t.due),done:!!t.done};if(o.done)o.at=Number(t.at)||o.id;else delete o.at;return o});
+ tasks.forEach(t=>{if(!projects.some(p=>p.n==t.p))projects.push({n:t.p,c:COL[projects.length%COL.length]})});
+ if(!projects.length)projects.push({n:'Personal',c:COL[0]});
+ return{...d,onb:d.onb?1:0,projects,tasks,notes:list(d.notes,n=>({...n,body:str(n.body),upd:Number(n.upd)||n.id})),events:list(d.events,e=>({...e,t:str(e.t),date:isD(e.date)||TODAY(),s:isT(e.s),e:isT(e.e)})),lang:['en','fr','mg'].includes(d.lang)?d.lang:undefined,theme:['auto','light','dark'].includes(d.theme)?d.theme:undefined}}
+let corrupt=0,locked=0,warned=0,raw=null;
+try{raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(!obj(d))throw 0;DB=clean(d);
+ if(['projects','tasks','notes','events'].some(k=>d[k]!==undefined&&(!Array.isArray(d[k])||d[k].some(x=>!obj(x)))))corrupt=1}}catch{corrupt=1}
+if(corrupt&&raw)try{localStorage.setItem(KEY+'.recovery-'+Date.now(),raw)}catch{locked=1}
+const save=()=>{try{if(locked)throw 0;localStorage.setItem(KEY,JSON.stringify(DB));warned=0;return true}catch{if(!warned){warned=1;alert(tr('Could not save. Export a backup now.'))}return false}};
 const DICT={
+"Could not save. Export a backup now.":["Enregistrement impossible. Exporte une sauvegarde maintenant.","Tsy voatahiry. Avoahy izao ny tahiry."],
+"Saved data was damaged. A recovery copy was kept.":["Les données enregistrées étaient abîmées. Une copie de secours a été conservée.","Simba ny angona. Nisy kopia voatahiry."],
+"End time is before start time.":["L’heure de fin précède l’heure de début.","Mialoha ny fanombohana ny fiafarana."],
+"{d} of {n} tasks":["{d} sur {n} tâches","Asa {d} amin’ny {n}"],
 "Today":["Aujourd’hui","Anio"],"Notes":["Notes","Fanamarihana"],"Note":["Note","Fanamarihana"],"Projects":["Projets","Tetikasa"],"Calendar":["Calendrier","Kalandrie"],"Progress":["Progrès","Fandrosoana"],"Tasks":["Tâches","Asa"],
 "Settings":["Réglages","Fikirakirana"],"Theme":["Thème","Lohamilina"],"Auto":["Auto","Mandeha ho azy"],"Light":["Clair","Mazava"],"Dark":["Sombre","Maizina"],"Language":["Langue","Fiteny"],"Close":["Fermer","Akatona"],"Export backup":["Exporter une sauvegarde","Hamoaka tahiry"],"Import backup":["Importer une sauvegarde","Hampiditra tahiry"],
 "Replace current data with this backup?":["Remplacer les données actuelles par cette sauvegarde ?","Soloina ity tahiry ity ny angona ankehitriny?"],"Invalid backup file":["Fichier de sauvegarde invalide","Tsy mety ny rakitra tahiry"],
@@ -199,7 +215,7 @@ const rowH=(tt,m,done,bd,cb,rw)=>`<div class="card row ${done?'done':''}" ${rw||
 const row=t=>rowH(t.t,`${esc(t.p)} · ${lab(t)}`,t.done,t.due,`data-a="tog" data-v="${t.id}"`,`data-a="edit" data-v="${t.id}"`);
 const emptyS=(m,i)=>`<div class="es"><span>${ic(i,22)}</span><p>${tr(m)}</p></div>`;
 const empty=m=>`<p class="empty" style="margin-top:12px">${tr(m)}</p>`;
-const projC=p=>{const a=DB.tasks.filter(t=>t.p==p.n),d=a.filter(t=>t.done).length,v=a.length?Math.round(d/a.length*100):0;return`<div class="card pc"><div>${esc(p.n)}<b>${v}%</b></div><p>${d} of ${a.length} tasks</p><div class="bar"><i style="width:${v}%"></i></div></div>`};
+const projC=p=>{const a=DB.tasks.filter(t=>t.p==p.n),d=a.filter(t=>t.done).length,v=a.length?Math.round(d/a.length*100):0;return`<div class="card pc"><div>${esc(p.n)}<b>${v}%</b></div><p>${tr('{d} of {n} tasks').replace('{d}',d).replace('{n}',a.length)}</p><div class="bar"><i style="width:${v}%"></i></div></div>`};
 const ev=e=>`<div class="ev" data-a="edit" data-v="${e.id}" data-k="event">${esc(e.t)}<small>${e.s?e.s+(e.e?' – '+e.e:''):tr('All day')}</small></div>`;
 const nt=n=>(n.body.split('\n').find(l=>l.trim())||tr('Untitled')).replace(/^#+\s*/,'').slice(0,60)||tr('Untitled');
 const fl=()=>`<div class="fl"><span>${tr('Idea')}</span><span>→</span><span>${tr('Draft')}</span><span>→</span><span>${tr('Ship')}</span></div>`;
@@ -258,31 +274,34 @@ document.addEventListener('click',e=>{if(e.target.id=='sheet')return sheet();
   case'seg':{const[k,x]=v.split(':');S.seg[k]=x;render();break}
   case'day':S.day=v;render();break;
   case'wk':S.day=add(S.day,+v);render();break;
-  case'tog':{e.stopPropagation();const t=DB.tasks.find(t=>t.id==v);t.done=!t.done;t.done?t.at=Date.now():delete t.at;save();render();const el=document.querySelector(`.cb[data-v="${v}"]`);if(el)el.classList.add('pop');break}
+  case'tog':{e.stopPropagation();const t=DB.tasks.find(t=>t.id==v);if(!t)return;t.done=!t.done;t.done?t.at=Date.now():delete t.at;save();render();const el=document.querySelector(`.cb[data-v="${v}"]`);if(el)el.classList.add('pop');break}
   case'note':history.pushState(0,'');S.note=+v;S.tab='Note';render(1);break;
   case'ck':{const n=DB.notes.find(x=>x.id==S.note),L=n.body.split('\n');L[v]=/\[ \]/.test(L[v])?L[v].replace('[ ]','[x]'):L[v].replace(/\[x\]/i,'[ ]');n.body=L.join('\n');n.upd=Date.now();save();render();break}
   case'new':if(S.tab=='Notes'){history.pushState(0,'');const n={id:Date.now(),body:'# ',upd:Date.now()};DB.notes.unshift(n);save();S.note=n.id;S.seg.note='Source';S.tab='Note';render(1);setTimeout(()=>{const t=$('#src');t.focus();t.setSelectionRange(2,2)},60)}else sheet(S.tab=='Calendar'?'event':'task');break;
   case'edit':sheet(a.dataset.k||'task',+v);break;
   case'sheet':sheet();break;
-  case'save':{const{k,id}=S.edit,t=$('#f1').value.trim();if(!t){$('#f1').focus();return}
+  case'save':{if(!S.edit)return;const{k,id}=S.edit,t=$('#f1').value.trim();if(!t){$('#f1').focus();return}
    if(k=='task'){const p=$('#f3').value.trim()||$('#f2').value||'Personal';if(!DB.projects.some(x=>x.n==p))DB.projects.push({n:p,c:COL[DB.projects.length%COL.length]});
     const o=id?DB.tasks.find(x=>x.id==id):(DB.tasks.unshift({id:Date.now(),done:0}),DB.tasks[0]);Object.assign(o,{t,p,due:$('#f4').value})}
-   else{const o=id?DB.events.find(x=>x.id==id):(DB.events.push({id:Date.now()}),DB.events[DB.events.length-1]);Object.assign(o,{t,date:$('#f4').value||TODAY(),s:$('#f5').value,e:$('#f6').value})}
+   else{if($('#f5').value&&$('#f6').value&&$('#f6').value<$('#f5').value){alert(tr('End time is before start time.'));return}const o=id?DB.events.find(x=>x.id==id):(DB.events.push({id:Date.now()}),DB.events[DB.events.length-1]);Object.assign(o,{t,date:$('#f4').value||TODAY(),s:$('#f5').value,e:$('#f6').value})}
    save();sheet();render();break}
-  case'del':{if(!confirm(tr('Delete this item?')))return;if(v=='note'){DB.notes=DB.notes.filter(n=>n.id!=S.note);S.tab='Notes'}else{const{k,id}=S.edit;DB[k=='task'?'tasks':'events']=DB[k=='task'?'tasks':'events'].filter(x=>x.id!=id);sheet()}save();render(1);break}
+  case'del':{if(v!='note'&&!S.edit)return;if(!confirm(tr('Delete this item?')))return;if(v=='note'){DB.notes=DB.notes.filter(n=>n.id!=S.note);S.tab='Notes'}else{const{k,id}=S.edit;DB[k=='task'?'tasks':'events']=DB[k=='task'?'tasks':'events'].filter(x=>x.id!=id);sheet()}save();render(1);break}
   case'theme':DB.theme=v;save();applyTheme();render();sheet('set');break;
   case'set':sheet('set');break;
   case'lang':LANG=v;DB.lang=v;defP();save();render();if(S.edit&&S.edit.k=='set')sheet('set');break;
   case'imp':$('#imf').click();break;
-  case'exp':{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));l.download='e-lisitra-backup-'+TODAY()+'.json';l.click();break}
+  case'exp':{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));l.download='e-lisitra-backup-'+TODAY()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1e3);break}
  }});
 document.addEventListener('input',e=>{if(e.target.id=='q'){S.q=e.target.value;render()}
  if(e.target.id=='src'){const n=DB.notes.find(x=>x.id==S.note);n.body=e.target.value;n.upd=Date.now();save();const p=$('#pv');if(p)p.innerHTML=md(n.body)}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='f1')document.querySelector('[data-a=save]').click()});
 addEventListener('popstate',()=>{if($('#sheet').classList.contains('on'))sheet();else if(S.tab=='Note'){prune();S.tab='Notes';render(1)}});
-document.addEventListener('change',e=>{if(e.target.id!='imf')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tasks)||!Array.isArray(d.notes)||!Array.isArray(d.projects))throw 0;if(!confirm(tr('Replace current data with this backup?')))return;DB=Object.assign({onb:1,events:[]},d);LANG=DB.lang||LANG;save();applyTheme();sheet();render(1)}catch{alert(tr('Invalid backup file'))}};r.readAsText(f)});
+document.addEventListener('change',e=>{if(e.target.id!='imf')return;const f=e.target.files[0];if(!f)return;e.target.value='';const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tasks)||!Array.isArray(d.notes)||!Array.isArray(d.projects))throw 0;if(!confirm(tr('Replace current data with this backup?')))return;const next=clean({...d,onb:1});try{localStorage.setItem(KEY+'.before-import',JSON.stringify(DB))}catch{alert(tr('Could not save. Export a backup now.'));return}DB=next;locked=0;LANG=DB.lang||LANG;save();applyTheme();sheet();render(1)}catch{alert(tr('Invalid backup file'))}};r.readAsText(f)});
 const fit=()=>$('#phone').style.setProperty('--k',Math.min(1,(innerHeight-48)/852));
 addEventListener('resize',fit);fit();applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);render(1);
+if(corrupt)alert(tr('Saved data was damaged. A recovery copy was kept.'));
+addEventListener('storage',e=>{if(e.key!=KEY||!e.newValue)return;try{DB=clean(JSON.parse(e.newValue))}catch{return}if(!$('#sheet').classList.contains('on'))render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab!='Note'&&!$('#sheet').classList.contains('on'))render()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 </script>
