@@ -185,7 +185,7 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.1',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
@@ -436,6 +436,107 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a
   if(v=='pdf'){$('#print').innerHTML=md(n.body);print()}}},true);
 addEventListener('pagehide',flush);addEventListener('popstate',()=>{flush();document.body.classList.remove('zen')},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});}
+</script>
+<style>
+/* ===== Projets : gestion + responsive ===== */
+:root{--bad:#d92d20}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bad:#f97066}}
+:root[data-theme=dark]{--bad:#f97066}
+.s4 button{padding:0 4px;font-size:13px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;padding:0 var(--gutter)}
+.pg .pc{margin:0}
+.pnm{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdot{width:10px;height:10px;border-radius:50%;flex:none}
+.pfc{display:flex;margin:0 var(--gutter) 12px}
+.pfc span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:0 4px 0 12px;height:36px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--sf);font-size:var(--fs-sm);font-weight:600}
+.pfc button{flex:none;width:28px;height:28px;border-radius:50%;color:var(--mut)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:40px;height:40px;border-radius:50%;background:var(--c);border:3px solid var(--sf);box-shadow:0 0 0 1.5px var(--line)}
+.sw .on{box-shadow:0 0 0 2.5px var(--ink)}
+.pact{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pact .btn{height:46px;font-size:var(--fs-sm)}
+.btn.pd{color:var(--bad)}
+.pdesc{font-size:var(--fs-sm);line-height:1.45;color:var(--mut)}
+/* Responsive */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#stage{height:100vh;height:100dvh}
+#phone{height:100vh;height:100dvh;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#sheet>div{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+.wl{overflow-y:auto}
+@media (max-width:360px){:root{--fs-display:26px}}
+@media (min-width:768px){:root{--content:800px}}
+@media (min-width:1280px){:root{--content:960px}}
+@media (max-height:600px){.ill{display:none}.wl h2{font-size:24px}}
+@media (max-height:520px){.hd{padding-top:14px}h1{font-size:26px}}
+@media (orientation:landscape) and (max-height:520px) and (max-width:1023px){
+ :root{--side:77px}
+ #phone{flex-direction:row}
+ #tabs{order:-1;box-sizing:border-box;flex-direction:column;justify-content:center;gap:2px;width:76px;height:auto;padding:var(--sp-2) 0;border-top:0;border-right:1px solid var(--line)}
+ .tb{flex:none;height:54px}
+ #toast{bottom:var(--sp-4)}
+}
+</style>
+<script>
+{
+const L=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
+const PAL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574','#0e7090','#d92d20','#fcc400'];
+S.pf='';
+let PS=null;
+const stat=p=>{const a=DB.tasks.filter(t=>t.p==p.n),d=a.filter(t=>t.done).length;return{n:a.length,d,l:a.filter(late).length,v:a.length?Math.round(d/a.length*100):0}};
+const pcard=(p,i)=>{const z=stat(p);return `<div class="card pc" data-a="p-open" data-v="${i}"><div><span class="pnm"><u class="pdot" style="background:${p.c}"></u>${esc(p.n)}</span><b>${z.v}%</b></div><p>${tr('{d} of {n} tasks').replace('{d}',z.d).replace('{n}',z.n)}${z.l?' · '+z.l+' '+tr('Late').toLowerCase():''}</p><div class="bar"><i style="width:${z.v}%;background:${p.c}"></i></div></div>`};
+
+V.Projects=()=>{const m=S.seg.tasks,td=TODAY(),pm=m=='Projects';
+ let h=hd('Tasks',`${DB.tasks.filter(t=>!t.done).length} ${tr('open')} · ${pn(DB.projects.length,'project')}`,{search:pm?0:1});
+ if(pm)h=h.replace('aria-label="'+tr('New task')+'"','aria-label="'+L('Nouveau projet','Tetikasa vaovao','New project')+'"');
+ h+=seg('tasks',['List','Board','Timeline','Projects']).replace('class="seg"','class="seg s4"');
+ if(pm)return h+`<div class="pg">${DB.projects.map(pcard).join('')}</div><div style="height:24px"></div>`;
+ const a=flt(DB.tasks).filter(t=>!S.pf||t.p==S.pf);let b='';
+ if(m=='List')b=srt(a).map(row).join('');
+ else if(m=='Board')b=`<div class="col">${[['To do',0],['Done',1]].map(([t,d])=>`<div><h4>${tr(t)}</h4>${srt(a).filter(x=>!!x.done==d).map(x=>`<div class="card kc" data-a="edit" data-v="${x.id}">${esc(x.t)}<small>${esc(x.p)}</small></div>`).join('')}</div>`).join('')}</div>`;
+ else b=[['Late',t=>late(t)],['Today',t=>!t.done&&t.due==td],['Upcoming',t=>!t.done&&t.due>td],['No date',t=>!t.done&&!t.due],['Done',t=>t.done]].map(([t,f])=>{const x=srt(a.filter(f));return x.length?`<div class="sh" style="padding-top:0"><h2>${tr(t)}</h2></div>`+x.map(row).join(''):''}).join('');
+ const chip=S.pf?`<div class="pfc"><span><u class="pdot" style="background:${pc(S.pf)}"></u>${esc(S.pf)}<button data-a="p-unf" aria-label="${L('Retirer le filtre','Esory ny sivana','Clear filter')}">✕</button></span></div>`:'';
+ return h+chip+(a.length?b:emptyS(S.q?'No match.':'Nothing here yet. Tap + to add a task.',S.q?'search':'proj'))};
+
+function draw(){const e=$('#sheet'),i=PS.i,p=i>=0?DB.projects[i]:null;let h;
+ if(PS.mode=='del'){const z=stat(p),o=DB.projects.filter((_,j)=>j!=i);
+  h=`<h2>${L('Supprimer','Fafana','Delete')} « ${esc(p.n)} » ?</h2><p class="pdesc">${pn(z.n,'task')}</p>`+(z.n?`<div class="lbl">${L('Déplacer les tâches vers','Afindrao any amin’ny','Move tasks to')}</div><select class="in" id="pmv">${o.map(x=>`<option>${esc(x.n)}</option>`).join('')}</select><button class="btn" data-a="p-delmove">${L('Déplacer puis supprimer le projet','Afindrao dia fafao ny tetikasa','Move tasks, then delete project')}</button><button class="btn o dg pd" data-a="p-delall">${L('Supprimer le projet et ses tâches','Fafao ny tetikasa sy ny asa','Delete project and its tasks')}</button><p class="pdesc">${L('Les tâches terminées disparaîtront aussi des statistiques de progrès.','Ho ao anaty fandrosoana koa ny asa vita.','Completed tasks will also disappear from the progress statistics.')}</p>`:`<button class="btn o dg pd" data-a="p-delall">${tr('Delete')}</button>`)+`<button class="btn o" data-a="p-back">${L('Retour','Hiverina','Back')}</button>`;
+ }else{
+  h=`<h2>${p?L('Projet','Tetikasa','Project'):L('Nouveau projet','Tetikasa vaovao','New project')}</h2><div class="lbl">${L('Nom','Anarana','Name')}</div><input class="in" id="pf1" maxlength="40" autocomplete="off" value="${p?esc(p.n):''}" placeholder="${L('Nom du projet','Anaran’ny tetikasa','Project name')}"><div class="lbl">${L('Couleur','Loko','Color')}</div><div class="sw">${PAL.map(c=>`<button class="${c==PS.c?'on':''}" style="--c:${c}" data-a="p-col" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`
+  +(p?`<div class="pact"><button class="btn o" data-a="p-view">${L('Voir les tâches','Hijery ny asa','View tasks')}</button><button class="btn o" data-a="p-add">${L('Ajouter une tâche','Hanampy asa','Add a task')}</button></div>`:'')
+  +`<button class="btn" data-a="p-save">${tr('Save')}</button>`
+  +(p?`<button class="btn o dg pd" data-a="p-askdel" ${DB.projects.length<2?'disabled':''}>${tr('Delete')}</button>`:'')
+  +`<button class="btn o" data-a="sheet">${tr('Cancel')}</button>`}
+ e.innerHTML=`<div>${h}</div>`;e.classList.add('on')}
+
+function psheet(i){const e=$('#sheet');if(!e.classList.contains('on'))history.pushState(0,'');
+ const p=i>=0?DB.projects[i]:null;
+ PS={i,mode:'edit',c:p?p.c:(PAL.find(c=>!DB.projects.some(x=>x.c.toLowerCase()==c))||PAL[0])};
+ S.edit={k:'proj',id:i};draw();if(!p)setTimeout(()=>{const f=$('#pf1');f&&f.focus()},50)}
+
+const drop=()=>{const p=DB.projects[PS.i];if(S.pf==p.n)S.pf='';DB.projects.splice(PS.i,1);save();sheet();render();toast(tr('Deleted'))};
+
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,v=a.dataset.v;
+ if(k=='new'&&S.tab=='Projects'&&S.seg.tasks=='Projects'){e.stopImmediatePropagation();e.preventDefault();psheet(-1);return}
+ if(k.slice(0,2)!='p-')return;
+ e.stopImmediatePropagation();e.preventDefault();
+ const p=PS&&PS.i>=0?DB.projects[PS.i]:null;
+ switch(k){
+  case'p-open':psheet(+v);break;
+  case'p-unf':S.pf='';render();break;
+  case'p-col':PS.c=v;document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));break;
+  case'p-save':{const f=$('#pf1'),n=f.value.trim().slice(0,40);if(!n){f.focus();return}
+   if(DB.projects.some((x,j)=>j!=PS.i&&x.n.toLowerCase()==n.toLowerCase())){toast(L('Ce nom existe déjà.','Efa misy io anarana io.','That name already exists.'));return}
+   if(p){const o=p.n;if(o!=n){DB.tasks.forEach(t=>{if(t.p==o)t.p=n});if(S.pf==o)S.pf=n}p.n=n;p.c=PS.c}else DB.projects.push({n,c:PS.c});
+   save();sheet();render();toast(tr('Saved'));break}
+  case'p-view':S.pf=p.n;S.seg.tasks='List';sheet();render(1);break;
+  case'p-add':{const n=p.n;sheet('task');$('#f2').value=n;break}
+  case'p-askdel':if(DB.projects.length<2)return;PS.mode='del';draw();break;
+  case'p-back':PS.mode='edit';draw();break;
+  case'p-delmove':{const d=$('#pmv').value,o=p.n;DB.tasks.forEach(t=>{if(t.p==o)t.p=d});drop();break}
+  case'p-delall':{const o=p.n;DB.tasks=DB.tasks.filter(t=>t.p!=o);drop();break}
+ }},true);
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pf1'){e.preventDefault();const b=document.querySelector('[data-a=p-save]');b&&b.click()}});
+}
 </script>
 </body>
 </html>
