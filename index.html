@@ -490,12 +490,12 @@ V.Projects=()=>{const m=S.seg.tasks,td=TODAY(),pm=m=='Projects';
  if(pm)h=h.replace('aria-label="'+tr('New task')+'"','aria-label="'+L('Nouveau projet','Tetikasa vaovao','New project')+'"');
  h+=seg('tasks',['List','Board','Timeline','Projects']).replace('class="seg"','class="seg s4"');
  if(pm)return h+`<div class="pg">${DB.projects.map(pcard).join('')}</div><div style="height:24px"></div>`;
- const a=flt(DB.tasks).filter(t=>!S.pf||t.p==S.pf);let b='';
+ const a=flt(DB.tasks).filter(t=>!S.pf||t.p==S.pf).filter(t=>S.fs=='open'?!t.done:S.fs=='done'?!!t.done:S.fs=='late'?late(t):1);let b='';
  if(m=='List')b=srt(a).map(row).join('');
  else if(m=='Board')b=`<div class="col">${[['To do',0],['Done',1]].map(([t,d])=>`<div><h4>${tr(t)}</h4>${srt(a).filter(x=>!!x.done==d).map(x=>`<div class="card kc" data-a="edit" data-v="${x.id}">${esc(x.t)}<small>${esc(x.p)}</small></div>`).join('')}</div>`).join('')}</div>`;
  else b=[['Late',t=>late(t)],['Today',t=>!t.done&&t.due==td],['Upcoming',t=>!t.done&&t.due>td],['No date',t=>!t.done&&!t.due],['Done',t=>t.done]].map(([t,f])=>{const x=srt(a.filter(f));return x.length?`<div class="sh" style="padding-top:0"><h2>${tr(t)}</h2></div>`+x.map(row).join(''):''}).join('');
  const chip=S.pf?`<div class="pfc"><span><u class="pdot" style="background:${pc(S.pf)}"></u>${esc(S.pf)}<button data-a="p-unf" aria-label="${L('Retirer le filtre','Esory ny sivana','Clear filter')}">✕</button></span></div>`:'';
- return h+chip+(a.length?b:emptyS(S.q?'No match.':'Nothing here yet. Tap + to add a task.',S.q?'search':'proj'))};
+ return h+(a.length?b:emptyS(S.q?'No match.':'Nothing here yet. Tap + to add a task.',S.q?'search':'proj'))};
 
 function draw(){const e=$('#sheet'),i=PS.i,p=i>=0?DB.projects[i]:null;let h;
  if(PS.mode=='del'){const z=stat(p),o=DB.projects.filter((_,j)=>j!=i);
@@ -536,6 +536,71 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a
   case'p-delall':{const o=p.n;DB.tasks=DB.tasks.filter(t=>t.p!=o);drop();break}
  }},true);
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pf1'){e.preventDefault();const b=document.querySelector('[data-a=p-save]');b&&b.click()}});
+}
+</script>
+<style>
+/* ===== Filtre ===== */
+.ib{position:relative}
+.ib.fa::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--yel);border:2px solid var(--sf)}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px var(--gutter) 12px}
+.fchips span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:0 4px 0 12px;height:36px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--sf);font-size:var(--fs-sm);font-weight:600}
+.fchips button{flex:none;width:28px;height:28px;border-radius:50%;color:var(--mut)}
+.fo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.fo button{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--sf);font-size:var(--fs-sm);font-weight:600}
+.fo button.on{background:var(--ink);border-color:var(--ink);color:var(--on)}
+</style>
+<script>
+{
+const L=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
+P.filter='<path d="M4 7h16M7 12h10M10 17h4"/>';
+Object.assign(S,{fs:'all',fk:'all',ns:'recent',nc:''});
+const TABF=['Today','Projects','Calendar','Progress','Notes'];
+const act=k=>({Today:S.pf,Progress:S.pf,Projects:S.pf||S.fs!='all',Calendar:S.pf||S.fk!='all',Notes:S.ns!='recent'||S.nc})[k];
+const hasCk=n=>/\[( |x)\]/i.test(n.body||'');
+
+const chips=k=>{const c=[],x=(g,lab,dot)=>c.push(`<span>${dot?`<u class="pdot" style="background:${dot}"></u>`:''}${lab}<button data-a="f-set" data-v="${g}:" aria-label="${L('Retirer','Esory','Remove')}">✕</button></span>`);
+ if(k!='Notes'&&S.pf)x('pf',esc(S.pf),pc(S.pf));
+ if(k=='Projects'&&S.fs!='all')x('fs',({open:L('En cours','Mbola atao','Open'),done:L('Terminées','Vita','Done'),late:L('En retard','Tara','Late')})[S.fs]);
+ if(k=='Calendar'&&S.fk!='all')x('fk',S.fk=='events'?L('Événements','Hetsika','Events'):L('Tâches','Asa','Tasks'));
+ if(k=='Notes'){if(S.ns!='recent')x('ns',S.ns=='old'?L('Plus anciennes','Taloha indrindra','Oldest'):'A–Z');if(S.nc)x('nc',L('Avec liste à cocher','Misy lisitra','With checklist'))}
+ return c.length?`<div class="fchips">${c.join('')}</div>`:''};
+
+const deco=(h,k)=>{const i=h.indexOf('class="acts">');if(i<0)return h;const e=h.indexOf('</div></div>',i);if(e<0)return h;
+ const b=`<button class="ib${act(k)?' fa':''}" data-a="f-open" aria-label="${L('Filtrer','Sivana','Filter')}">${ic('filter')}</button>`;
+ let pi=h.indexOf('<button class="ib p"',i);if(pi<0||pi>e)pi=e;
+ return h.slice(0,pi)+b+h.slice(pi,e+12)+chips(k)+h.slice(e+12)};
+
+TABF.forEach(k=>{const o=V[k];V[k]=()=>{
+ const T=DB.tasks,Pj=DB.projects,E=DB.events,N=DB.notes,pm=k=='Projects'&&S.seg.tasks=='Projects';
+ try{
+  if(!pm){
+   if(k=='Notes'){let a=N.filter(n=>!S.nc||hasCk(n));if(S.ns=='old')a=[...a].sort((x,y)=>x.upd-y.upd);else if(S.ns=='az')a=[...a].sort((x,y)=>nt(x).localeCompare(nt(y)));DB.notes=a}
+   else if(k!='Projects'&&S.pf&&Pj.some(p=>p.n==S.pf)){DB.tasks=T.filter(t=>t.p==S.pf);DB.projects=Pj.filter(p=>p.n==S.pf)}
+   if(k=='Calendar'){if(S.fk=='events')DB.tasks=[];if(S.fk=='tasks')DB.events=[]}
+  }
+  var h=o()}
+ finally{DB.tasks=T;DB.projects=Pj;DB.events=E;DB.notes=N}
+ return pm?deco(h,k).replace(/<button class="ib fa"/,'<button class="ib"'):deco(h,k)}});
+
+const opt=(g,v,lab,on,dot)=>`<button class="${on?'on':''}" data-a="f-set" data-v="${g}:${v}">${dot?`<u class="pdot" style="background:${dot}"></u>`:''}${lab}</button>`;
+const grp=(t,o)=>`<div class="lbl">${t}</div><div class="fo">${o}</div>`;
+function fdraw(){const k=S.tab;if(!S.edit||S.edit.k!='filter')return;
+ const proj=()=>grp(L('Projet','Tetikasa','Project'),opt('pf','',L('Tous','Rehetra','All'),!S.pf)+DB.projects.map((p,i)=>opt('pf',i,esc(p.n),S.pf==p.n,p.c)).join(''));
+ let h=`<h2>${L('Filtrer','Sivana','Filter')}</h2>`;
+ if(k=='Projects')h+=proj()+grp(L('Statut','Toe-javatra','Status'),[['all',L('Tout','Rehetra','All')],['open',L('En cours','Mbola atao','Open')],['done',L('Terminées','Vita','Done')],['late',L('En retard','Tara','Late')]].map(([v,l])=>opt('fs',v,l,S.fs==v)).join(''));
+ else if(k=='Calendar')h+=grp(L('Afficher','Asehoy','Show'),[['all',L('Tout','Rehetra','All')],['events',L('Événements','Hetsika','Events')],['tasks',L('Tâches','Asa','Tasks')]].map(([v,l])=>opt('fk',v,l,S.fk==v)).join(''))+proj();
+ else if(k=='Notes')h+=grp(L('Trier','Alahatra','Sort'),[['recent',L('Récentes','Vao haingana','Recent')],['old',L('Plus anciennes','Taloha indrindra','Oldest')],['az','A–Z']].map(([v,l])=>opt('ns',v,l,S.ns==v)).join(''))+grp(L('Afficher','Asehoy','Show'),opt('nc','',L('Toutes','Rehetra','All'),!S.nc)+opt('nc','1',L('Avec liste à cocher','Misy lisitra','With checklist'),!!S.nc));
+ else h+=proj();
+ h+=(act(k)?`<button class="btn o" data-a="f-reset">${L('Réinitialiser','Averina','Reset')}</button>`:'')+`<button class="btn" data-a="sheet">${L('Fermer','Akatona','Close')}</button>`;
+ const e=$('#sheet');e.innerHTML=`<div>${h}</div>`;e.classList.add('on')}
+
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,v=a.dataset.v;
+ if(k.slice(0,2)!='f-')return;
+ e.stopImmediatePropagation();e.preventDefault();
+ if(k=='f-open'){const sh=$('#sheet');if(!sh.classList.contains('on'))history.pushState(0,'');S.edit={k:'filter'};fdraw();return}
+ if(k=='f-set'){const[g,x]=v.split(':');S[g]=g=='pf'?(x===''?'':(DB.projects[+x]||{n:''}).n):(x===''?(g=='nc'?'':({fs:'all',fk:'all',ns:'recent'})[g]):x)}
+ if(k=='f-reset'){S.pf='';S.fs='all';S.fk='all';S.ns='recent';S.nc=''}
+ render();fdraw()},true);
 }
 </script>
 </body>
