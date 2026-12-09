@@ -354,7 +354,7 @@ addEventListener('resize',fit);fit();applyTheme();matchMedia('(min-width:1024px)
 if(corrupt)alert(tr('Saved data was damaged. A recovery copy was kept.'));
 addEventListener('storage',e=>{if(e.key!=KEY||!e.newValue)return;try{DB=clean(JSON.parse(e.newValue))}catch{return}if(!$('#sheet').classList.contains('on'))render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab!='Note'&&!$('#sheet').classList.contains('on'))render()});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v='+APP_VERSION,{updateViaCache:'none'}).catch(()=>{});
 
 </script>
 <style>
