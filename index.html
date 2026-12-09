@@ -311,7 +311,7 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
  if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
- if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off"><select class="in" id="f2">${DB.projects.map(p=>`<option ${p.n==t.p?'selected':''}>${esc(p.n)}</option>`).join('')}</select><input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">`}
+ if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
 
@@ -601,6 +601,186 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a
  if(k=='f-set'){const[g,x]=v.split(':');S[g]=g=='pf'?(x===''?'':(DB.projects[+x]||{n:''}).n):(x===''?(g=='nc'?'':({fs:'all',fk:'all',ns:'recent'})[g]):x)}
  if(k=='f-reset'){S.pf='';S.fs='all';S.fk='all';S.ns='recent';S.nc=''}
  render();fdraw()},true);
+}
+</script>
+
+<style>
+/* ===== Sélecteur de projet : Bottom Sheet (formulaire « New task ») ===== */
+.in.pkt{display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;text-align:left;cursor:pointer;transition:border-color var(--dur-2) var(--ease),transform var(--dur-1) var(--ease)}
+.in.pkt:focus{border-color:var(--line)}
+.in.pkt:focus-visible{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:2px}
+.in.pkt[aria-expanded=true]{border-color:var(--ink)}
+.pkt .pki,.pkt .pkc{display:flex;flex:none;color:var(--mut)}
+.pkt .pkn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkt .pkc{transition:transform var(--dur-2) var(--ease)}
+.pkt[aria-expanded=true] .pkc{transform:rotate(180deg)}
+
+#pk{position:absolute;inset:0;z-index:6;display:none;align-items:flex-end}
+#pk::before{content:"";position:absolute;inset:0;background:var(--ov);opacity:0;transition:opacity .28s var(--ease)}
+#pk.on{display:flex}
+#pk.show::before{opacity:var(--bo,1)}
+.pkp{position:relative;width:100%;max-height:min(78%,640px);display:flex;flex-direction:column;overflow:hidden;background:var(--sf);border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.16);transform:translateY(100%);transition:transform .36s cubic-bezier(.32,.72,0,1);will-change:transform}
+#pk.show .pkp{transform:none}
+#pk.drag::before,#pk.drag .pkp{transition:none}
+.pkg{flex:none;display:flex;justify-content:center;align-items:center;height:24px;padding-top:6px;touch-action:none}
+.pkg i{width:40px;height:4px;border-radius:2px;background:var(--p3)}
+.pkhd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px));border-bottom:1px solid transparent;transition:border-color var(--dur-2) var(--ease);touch-action:none}
+.pkhd.sc{border-bottom-color:var(--line)}
+.pkhd h2{font-size:var(--fs-lg);font-weight:var(--fw-b);letter-spacing:-.01em}
+.pkx{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--fill);color:var(--ink)}
+.pkx::after{content:"";position:absolute;inset:-5px}
+.pkl{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px max(12px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.pkl::-webkit-scrollbar{display:none}
+.pkr{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:9px 14px 9px 10px;border-radius:var(--r-md);text-align:left;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
+.pkr+.pkr{margin-top:2px}
+.pkr:active{background:var(--fill)}
+.pkr.on{background:var(--fill)}
+.pkr:focus-visible{outline-offset:-2px}
+.pkri{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:var(--r-sm);background:var(--fill);color:var(--mut);transition:background var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
+.pkr.on .pkri{background:var(--sf);color:var(--ink)}
+.pkrn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);font-weight:var(--fw-m)}
+.pkr.on .pkrn{font-weight:var(--fw-sb)}
+.pkrc{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--p3);color:var(--on);transition:background var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.pkrc svg{opacity:0;transform:scale(.4);transition:opacity var(--dur-1) var(--ease),transform .22s cubic-bezier(.3,1.5,.5,1)}
+.pkr.on .pkrc{background:var(--ink);border-color:var(--ink)}
+.pkr.on .pkrc svg{opacity:1;transform:none}
+.pkr.pop .pkrc{animation:pkpop .26s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pkpop{0%{transform:scale(.8)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (hover:hover){.pkr:not(.on):hover{background:var(--bg)}.pkx:hover{background:var(--line)}}
+@media (min-width:640px){
+ #pk{align-items:center;justify-content:center;padding:var(--sp-5)}
+ .pkp{max-width:420px;max-height:min(100%,560px);border-radius:var(--r-xl);transform:translateY(14px) scale(.98);opacity:0;transition:transform .3s cubic-bezier(.32,.72,0,1),opacity .2s var(--ease)}
+ #pk.show .pkp{transform:none;opacity:1}
+ .pkg{display:none}
+ .pkhd{padding-top:var(--sp-5)}
+}
+@media (prefers-reduced-motion:reduce){
+ #pk::before,.pkp,.pkrc,.pkrc svg,.pkt .pkc{transition-duration:.01ms!important}
+ .pkr.pop .pkrc{animation:none}
+}
+</style>
+<script>
+{
+const L=(fr,mg,en)=>LANG=='fr'?fr:LANG=='mg'?mg:en;
+Object.assign(P,{
+ folder:'<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/>',
+ user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
+ chev:'<path d="m7 10 5 5 5-5"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>'
+});
+const PERS=['Personal','Personnel','Manokana'];
+const pico=n=>PERS.includes(n)?'user':'folder';
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+const wide=()=>matchMedia('(min-width:640px)').matches;
+
+/* Champ du formulaire : bouton déclencheur + valeur cachée #f2 (la logique d'enregistrement lit toujours #f2) */
+window.pkField=function(cur){
+ const ps=DB.projects,p=ps.find(x=>x.n==cur)||ps[0]||{n:''};
+ return`<button type="button" class="in pkt" id="f2b" aria-haspopup="dialog" aria-expanded="false" aria-label="${L('Projet','Tetikasa','Project')} : ${esc(p.n)}"><span class="pki">${ic(pico(p.n),18)}</span><span class="pkn">${esc(p.n)}</span><span class="pkc">${ic('chev',18)}</span></button><input type="hidden" id="f2" value="${esc(p.n)}">`};
+
+const root=document.createElement('div');
+root.id='pk';root.setAttribute('aria-hidden','true');
+root.innerHTML='<div class="pkp" role="dialog" aria-modal="true" aria-labelledby="pkh"><div class="pkg"><i></i></div><div class="pkhd"><h2 id="pkh"></h2><button type="button" class="pkx"></button></div><div class="pkl" role="listbox" aria-labelledby="pkh"></div></div>';
+$('#phone').appendChild(root);
+const panel=root.querySelector('.pkp'),head=root.querySelector('.pkhd'),list=root.querySelector('.pkl'),xb=root.querySelector('.pkx'),ttl=root.querySelector('#pkh');
+let isOpen=false,busy=false,trig=null,tm=0;
+
+function openPk(btn){
+ const val=$('#f2');if(!val||isOpen)return;
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ clearTimeout(tm);trig=btn;
+ const cur=val.value;
+ ttl.textContent=L('Choisir un projet','Safidio ny tetikasa','Choose a project');
+ xb.setAttribute('aria-label',tr('Close'));xb.innerHTML=ic('x',16);
+ list.innerHTML=DB.projects.map((p,i)=>{const on=p.n==cur;return`<button type="button" class="pkr${on?' on':''}" role="option" aria-selected="${on}" data-i="${i}"><span class="pkri">${ic(pico(p.n),20)}</span><span class="pkrn">${esc(p.n)}</span><span class="pkrc" aria-hidden="true">${ic('check',14)}</span></button>`}).join('');
+ head.classList.remove('sc');
+ root.classList.remove('drag');panel.style.transform='';root.style.removeProperty('--bo');
+ root.classList.add('on');root.setAttribute('aria-hidden','false');
+ const sel=list.querySelector('.on');
+ list.scrollTop=sel?Math.max(0,sel.offsetTop-(list.clientHeight-sel.offsetHeight)/2):0;
+ void panel.offsetHeight;
+ root.classList.add('show');
+ isOpen=true;busy=false;
+ btn.setAttribute('aria-expanded','true');
+ $('#sheet').inert=true;
+ setTimeout(()=>{if(isOpen)(sel||list.firstElementChild).focus({preventScroll:true})},80)}
+
+function closePk(back=true){
+ if(!isOpen)return;isOpen=false;
+ root.classList.remove('show','drag');root.style.removeProperty('--bo');panel.style.transform='';
+ $('#sheet').inert=false;
+ if(trig){trig.setAttribute('aria-expanded','false');if(back&&trig.isConnected)trig.focus({preventScroll:true})}
+ clearTimeout(tm);tm=setTimeout(()=>{if(!isOpen){root.classList.remove('on');root.setAttribute('aria-hidden','true')}},380)}
+
+function pick(row){
+ if(busy||!isOpen)return;
+ const p=DB.projects[+row.dataset.i],val=$('#f2');if(!p||!val)return;
+ busy=true;
+ list.querySelectorAll('.pkr').forEach(r=>{const on=r==row;r.classList.toggle('on',on);r.setAttribute('aria-selected',on)});
+ row.classList.add('pop');
+ try{navigator.vibrate&&navigator.vibrate(8)}catch{}
+ val.value=p.n;
+ if(trig){trig.querySelector('.pkn').textContent=p.n;trig.querySelector('.pki').innerHTML=ic(pico(p.n),18);trig.setAttribute('aria-label',`${L('Projet','Tetikasa','Project')} : ${p.n}`)}
+ setTimeout(()=>{busy=false;closePk()},RM.matches?0:200)}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('#f2b');
+ if(b){e.preventDefault();openPk(b);return}
+ if(!isOpen)return;
+ if(e.target===root){closePk();return}
+ if(e.target.closest('.pkx')){closePk();return}
+ const r=e.target.closest('.pkr');if(r)pick(r)});
+
+list.addEventListener('scroll',()=>head.classList.toggle('sc',list.scrollTop>2),{passive:true});
+
+/* Clavier : Échap, flèches, Tab piégé dans la feuille */
+document.addEventListener('keydown',e=>{
+ if(!isOpen)return;
+ if(e.key=='Escape'){e.preventDefault();e.stopImmediatePropagation();closePk();return}
+ const rows=[...list.querySelectorAll('.pkr')],i=rows.indexOf(document.activeElement);
+ if(e.key=='ArrowDown'||e.key=='ArrowUp'||e.key=='Home'||e.key=='End'){
+  e.preventDefault();
+  const n=e.key=='Home'?0:e.key=='End'?rows.length-1:Math.max(0,Math.min(rows.length-1,i+(e.key=='ArrowDown'?1:-1)));
+  rows[n]&&rows[n].focus();return}
+ if(e.key=='Tab'){
+  const f=[xb,...rows],j=f.indexOf(document.activeElement);
+  if(e.shiftKey&&j<=0){e.preventDefault();f[f.length-1].focus()}
+  else if(!e.shiftKey&&j==f.length-1){e.preventDefault();f[0].focus()}
+  else if(j<0){e.preventDefault();f[0].focus()}}},true);
+
+/* Retour système (Android) : ferme d'abord le sélecteur, pas le formulaire */
+const _sheet=sheet;
+window.sheet=function(k,id){
+ if(isOpen&&!k){closePk();history.pushState(0,'');return}
+ return _sheet.apply(this,arguments)};
+
+/* Glissement vers le bas pour fermer (poignée, titre, ou liste en haut de défilement) */
+let y0=0,ly=0,lt=0,vel=0,cand=false,drag=false;
+panel.addEventListener('touchstart',e=>{
+ if(!isOpen||wide()||e.touches.length!=1){cand=false;return}
+ cand=!list.contains(e.target)||list.scrollTop<=0;
+ y0=ly=e.touches[0].clientY;lt=e.timeStamp;vel=0;drag=false},{passive:true});
+panel.addEventListener('touchmove',e=>{
+ if(!cand)return;
+ const y=e.touches[0].clientY,dy=y-y0;
+ if(!drag){
+  if(dy<-4){cand=false;return}
+  if(dy<=4)return;
+  drag=true;root.classList.add('drag')}
+ e.preventDefault();
+ const dt=e.timeStamp-lt;if(dt>0)vel=(y-ly)/dt;ly=y;lt=e.timeStamp;
+ const d=Math.max(0,dy-4);
+ panel.style.transform=`translateY(${d}px)`;
+ root.style.setProperty('--bo',String(Math.max(.1,1-d/Math.max(1,panel.offsetHeight))))},{passive:false});
+const endDrag=()=>{
+ if(!drag){cand=false;return}
+ drag=false;cand=false;
+ const d=Math.max(0,ly-y0-4);
+ root.classList.remove('drag');
+ if(d>panel.offsetHeight*.28||(vel>.5&&d>16))closePk();
+ else{panel.style.transform='';root.style.removeProperty('--bo')}};
+panel.addEventListener('touchend',endDrag);
+panel.addEventListener('touchcancel',endDrag);
 }
 </script>
 </body>
