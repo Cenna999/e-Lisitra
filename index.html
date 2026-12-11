@@ -317,7 +317,7 @@ function render(top){document.documentElement.lang=LANG;const s=S.scr,k=s=='app'
  v.querySelectorAll('[data-a]:not(button):not(input):not([tabindex])').forEach(x=>{if(x.closest('.ill'))return;x.tabIndex=0;const c=x.classList.contains('cb');x.setAttribute('role',c?'checkbox':'button');if(c)x.setAttribute('aria-checked',!!x.closest('.done'))});
  const q=$('#q');if(q&&S.search){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function sheet(k,id){const e=$('#sheet');if(!k){e.classList.remove('on');S.edit=null;return}if(!e.classList.contains('on'))history.pushState(0,'');S.edit={k,id};let h;
- if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
+ if(k=='set'){e.innerHTML=`<div><h2>${tr('Settings')}</h2><div class="lbl">${tr('Language')}</div>${langSeg()}<div class="lbl">${tr('Theme')}</div>${themeSeg()}${window.installBtn?installBtn():''}<button class="btn o" data-a="exp">${tr('Export backup')}</button><button class="btn o" data-a="imp">${tr('Import backup')}</button><input type="file" id="imf" accept=".json,application/json" hidden><p style="text-align:center;font-size:var(--fs-xs);color:var(--mut);margin:8px 0">e-Lisitra ${APP_VERSION}</p><button class="btn" data-a="sheet">${tr('Close')}</button></div>`;e.classList.add('on');return}
  if(k=='task'){const t=DB.tasks.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit task':'New task')}</h2><input class="in" id="f1" placeholder="${tr('What needs to be done?')}" value="${esc(t.t||'')}" autocomplete="off">${pkField(t.p)}<input class="in" id="f3" placeholder="${tr('…or create a new project')}" autocomplete="off"><input class="in" id="f4" type="date" value="${id?t.due||'':TODAY()}">`}
  else{const t=DB.events.find(x=>x.id==id)||{};h=`<h2>${tr(id?'Edit event':'New event')}</h2><input class="in" id="f1" placeholder="${tr('Event title')}" value="${esc(t.t||'')}" autocomplete="off"><input class="in" id="f4" type="date" value="${t.date||S.day}"><div style="display:flex;gap:10px"><input class="in" id="f5" type="time" value="${t.s||''}"><input class="in" id="f6" type="time" value="${t.e||''}"></div>`}
  e.innerHTML=`<div>${h}<button class="btn" data-a="save">${tr('Save')}</button>${id?`<button class="btn o dg" data-a="del" data-v="${k}">${tr('Delete')}</button>`:''}<button class="btn o" data-a="sheet">${tr('Cancel')}</button></div>`;e.classList.add('on');setTimeout(()=>$('#f1').focus(),50)}
@@ -911,20 +911,23 @@ const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.
 const snoozed=()=>{try{return Date.now()-localStorage.getItem(KEY)<7*864e5}catch{return false}};
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 let evt=null,box=null;
-const invite=()=>{
- if(box||installed()||snoozed()||(!evt&&!ios))return;
- if(document.querySelector('dialog[open]'))return;
+const invite=force=>{
+ if(box||installed())return;
+ if(!force&&(snoozed()||(!evt&&!ios)||document.querySelector('dialog[open]')))return;
  const d=box=document.createElement('dialog');d.className='nd ask install';
- d.innerHTML=`<img src="icon-192.png" alt=""><h3>${L('Installer e-Lisitra','Apetraho ny e-Lisitra','Install e-Lisitra')}</h3><p>${evt?L('Ouvrez-la depuis votre écran d’accueil, comme une application.','Sokafy avy amin’ny efijery fandraisana, toy ny application.','Open it from your home screen, like an app.'):L('Touchez Partager, puis « Sur l’écran d’accueil ».','Tsindrio ny Share, avy eo « Add to Home Screen ».','Tap Share, then “Add to Home Screen”.')}</p><div class="acts"><button class="later">${L('Plus tard','Rehefa avy eo','Not now')}</button>${evt?`<button class="go" autofocus>${L('Installer','Apetraho','Install')}</button>`:''}</div>`;
+ d.innerHTML=`<img src="icon-192.png" alt=""><h3>${L('Installer e-Lisitra','Apetraho ny e-Lisitra','Install e-Lisitra')}</h3><p>${evt?L('Ouvrez-la depuis votre écran d’accueil, comme une application.','Sokafy avy amin’ny efijery fandraisana, toy ny application.','Open it from your home screen, like an app.'):ios?L('Touchez Partager, puis « Sur l’écran d’accueil ».','Tsindrio ny Share, avy eo « Add to Home Screen ».','Tap Share, then “Add to Home Screen”.'):L('Ouvrez le menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».','Sokafy ny menu, avy eo « Install app » na « Add to Home screen ».','Open the browser menu, then “Install app” or “Add to Home screen”.')}</p><div class="acts"><button class="later">${L('Plus tard','Rehefa avy eo','Not now')}</button>${evt?`<button class="go" autofocus>${L('Installer','Apetraho','Install')}</button>`:''}</div>`;
  document.body.append(d);
  d.onclose=()=>{try{localStorage.setItem(KEY,Date.now())}catch{}d.remove();box=null};
  d.querySelector('.later').onclick=()=>d.close();
  const go=d.querySelector('.go');
  if(go)go.onclick=async()=>{const e=evt;evt=null;d.close();if(e){await e.prompt()}};
  d.showModal()};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;setTimeout(invite,800)});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;setTimeout(()=>invite(),800)});
 addEventListener('appinstalled',()=>{evt=null;box&&box.close()});
-if(ios)setTimeout(invite,1500);
+if(ios)setTimeout(()=>invite(),1500);
+/* Bouton permanent dans les Réglages */
+window.installBtn=()=>installed()?'':`<button class="btn o" data-a="install">${L('Installer l’application','Apetraho ny application','Install the app')}</button>`;
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-a="install"]'))return;if(evt){const v=evt;evt=null;await v.prompt()}else invite(true)});
 }
 </script>
 </body>
