@@ -1,7 +1,7 @@
 {
  "name": "e-Lisitra",
  "short_name": "e-Lisitra",
- "description": "Tasks, notes, calendar and progress",
+ "description": "Plan it. Write it. Track it",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
