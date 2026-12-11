@@ -1,0 +1,233 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-sombre.png">
+    <img src="docs/assets/logo.png" width="320" alt="e-Lisitra">
+  </picture>
+</p>
+
+<p align="center"><strong>Planifiez, rédigez et suivez.</strong></p>
+
+<p align="center">
+
+![version](https://img.shields.io/badge/version-1.2.16-0d0d0d) ![PWA](https://img.shields.io/badge/PWA-hors_ligne-0d0d0d) ![dépendances](https://img.shields.io/badge/dépendances-aucune-0d0d0d) ![langues](https://img.shields.io/badge/langues-FR_%7C_EN_%7C_MG-0d0d0d)
+
+</p>
+
+<p align="center"><a href="docs/e-Lisitra-Documentation.pdf">Documentation PDF</a></p>
+
+## Sommaire
+
+- [Présentation](#présentation)
+- [Objectifs](#objectifs)
+- [Fonctionnalités](#fonctionnalités)
+- [Captures d’écran](#captures-décran)
+- [Technologies](#technologies)
+- [Architecture](#architecture)
+- [Prérequis](#prérequis)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Lancement](#lancement)
+- [Guide d’utilisation](#guide-dutilisation)
+- [Structure des données](#structure-des-données)
+- [Sécurité et données](#sécurité-et-données)
+- [Mises à jour](#mises-à-jour)
+- [Contribution](#contribution)
+- [Licence et crédits](#licence-et-crédits)
+
+## Présentation
+
+**e-Lisitra** est une application web progressive (PWA) de productivité personnelle. Elle réunit tâches, projets, notes Markdown, calendrier et suivi des progrès dans une interface sobre, pensée d’abord pour le mobile. Son slogan : *« Plan it. Write it. Track it »*.
+
+Aucun compte ni serveur applicatif n’est nécessaire : les données restent dans le navigateur de l’appareil.
+
+## Objectifs
+
+- **Planifier** : classer les tâches par projet et repérer les échéances.
+- **Rédiger** : prendre des notes structurées avec images, listes et tableaux.
+- **Suivre** : visualiser les tâches terminées et la régularité.
+- **Rester disponible** : fonctionner hors ligne après un premier chargement.
+
+## Fonctionnalités
+
+| Module | Ce qu’il permet |
+|---|---|
+| Aujourd’hui | Avancement du jour, échéances proches, retards, prochaines tâches et projets |
+| Tâches et projets | Vues Liste, Tableau, Chronologie et Projets ; recherche et filtres |
+| Notes | Éditeur Markdown, images, annuler et rétablir, export PDF |
+| Calendrier | Vue par semaine, événements et tâches à échéance |
+| Progression | Semaine, Mois, Semestre ; série de jours et détail par projet |
+| Réglages | Langue, thème, installation, sauvegarde et restauration |
+
+Interface disponible en **français, anglais et malgache**. Thèmes **Auto, Clair et Sombre**.
+
+## Captures d’écran
+
+Captures réelles de la version 1.2.16, réalisées avec des données de démonstration.
+
+<table><tr><td align="center"><img src="docs/assets/accueil.png" width="240" alt="Accueil"><br><sub>Accueil</sub></td><td align="center"><img src="docs/assets/aujourdhui.png" width="240" alt="Aujourd’hui"><br><sub>Aujourd’hui</sub></td><td align="center"><img src="docs/assets/taches.png" width="240" alt="Tâches"><br><sub>Tâches</sub></td></tr></table>
+
+<table><tr><td align="center"><img src="docs/assets/notes.png" width="240" alt="Notes"><br><sub>Notes</sub></td><td align="center"><img src="docs/assets/editeur.png" width="240" alt="Éditeur"><br><sub>Éditeur</sub></td><td align="center"><img src="docs/assets/calendrier.png" width="240" alt="Calendrier"><br><sub>Calendrier</sub></td></tr></table>
+
+<table><tr><td align="center"><img src="docs/assets/progression.png" width="240" alt="Progression"><br><sub>Progression</sub></td><td align="center"><img src="docs/assets/reglages.png" width="240" alt="Réglages"><br><sub>Réglages</sub></td><td align="center"><img src="docs/assets/sombre.png" width="240" alt="Thème sombre"><br><sub>Thème sombre</sub></td></tr></table>
+
+## Technologies
+
+| Élément | Utilisation |
+|---|---|
+| HTML, CSS, JavaScript | Application complète dans `index.html`, sans framework |
+| localStorage | Tâches, projets, notes, événements et préférences |
+| IndexedDB | Fichiers des images insérées dans les notes |
+| Service Worker et Cache API | Fonctionnement hors ligne |
+| Manifest web | Installation sur l’écran d’accueil |
+| SVG | Icônes et anneau d’avancement |
+| Police Geist | Intégrée en base64, avec repli sur la police système |
+
+L’application n’a **aucune dépendance externe** : pas de gestionnaire de paquets, d’étape de compilation ni de script de build.
+
+## Architecture
+
+```
+.
+├── index.html              interface, styles, logique, logo et police
+├── sw.js                   cache et mode hors ligne
+├── manifest.webmanifest    paramètres d’installation
+├── icon-180.png            icône Apple
+├── icon-192.png            icône
+├── icon-512.png            icône haute définition
+├── icon-maskable-512.png   icône adaptable
+├── README.md
+└── docs/                   documentation PDF et illustrations
+```
+
+Le rendu est géré côté client : l’objet `DB` contient les données, `S` l’état de l’écran et `V` les fonctions qui produisent chaque vue. Les blocs de script suivants complètent ce noyau : images, éditeur, projets, filtres, sélecteur de projet et invitation à installer.
+
+## Prérequis
+
+- Un navigateur récent avec JavaScript et le stockage du site activés.
+- Pour le développement : un serveur de fichiers statiques. L’exemple ci-dessous utilise Python 3.
+- Pour la mise en ligne : un hébergement statique en HTTPS (par exemple GitHub Pages).
+
+## Installation
+
+**Pour développer**, téléchargez ou clonez le dépôt, puis placez-vous dans le dossier qui contient `index.html`. Il n’y a rien à installer.
+
+**Sur un appareil**, ouvrez l’application publiée en HTTPS :
+
+- Android et navigateurs compatibles : **Installer**, ou le menu du navigateur puis « Installer l’application ».
+- iPhone et iPad : **Partager**, puis « Sur l’écran d’accueil ».
+
+L’invitation reportée avec « Plus tard » est mise en pause 7 jours. Un bouton d’installation reste dans les Réglages tant que l’application n’est pas ouverte en mode installé.
+
+## Configuration
+
+Aucune variable d’environnement, clé d’API ni fichier de configuration à créer.
+
+| Réglage | Emplacement |
+|---|---|
+| Version de l’application | `APP_VERSION` dans `index.html` |
+| Nom du cache et fichiers hors ligne | `V` et `F` dans `sw.js` |
+| Nom, icônes et affichage | `manifest.webmanifest` |
+| Couleurs et dimensions | Variables CSS dans `index.html` |
+
+## Lancement
+
+```
+python3 -m http.server 8000
+```
+
+Ouvrez ensuite `http://localhost:8000`. Évitez l’ouverture directe du fichier (`file://`) : le Service Worker n’y est pas enregistré.
+
+## Guide d’utilisation
+
+Au premier lancement, choisissez la langue puis parcourez les trois écrans d’accueil, ou touchez **Passer**.
+
+### Aujourd’hui
+
+L’anneau résume l’avancement du jour. Les cartes indiquent les échéances des sept prochains jours et les retards. Les Réglages s’ouvrent depuis cet écran.
+
+### Tâches et projets
+
+1. Touchez **+**, saisissez le titre, choisissez ou créez un projet et une échéance.
+2. Cochez le cercle pour terminer la tâche ; touchez la ligne pour la modifier ou la supprimer.
+3. Dans la vue **Projets**, créez un projet, renommez-le ou changez sa couleur.
+
+Un nom de projet est unique et limité à 40 caractères. À la suppression, ses tâches peuvent être déplacées ou supprimées. Le dernier projet ne peut pas être supprimé.
+
+### Notes
+
+1. Touchez **+** et écrivez en mode **Source**, **Divisé** ou **Aperçu**.
+2. La barre d’outils ajoute titres, styles, listes, cases à cocher, citations, liens, tableaux, code et séparateurs.
+3. Insérez des images JPG, PNG ou WebP. Touchez une image dans l’aperçu pour régler sa largeur (25, 50, 75 ou 100 %) et son texte alternatif.
+4. Le menu **⋯** permet de copier, dupliquer, partager, exporter en PDF (impression du navigateur) ou supprimer.
+
+L’enregistrement est automatique. La première ligne sert de titre. Une note laissée vide est retirée en quittant l’éditeur. Une formule écrite entre `$$`, sur une seule ligne, est mise en forme (fractions, racines, exposants, indices, sommes, lettres grecques). Il s’agit d’une partie de LaTeX : une formule non reconnue reste affichée en texte.
+
+### Calendrier
+
+Naviguez par semaine et touchez un jour. **+** crée un événement avec date et, au choix, heures de début et de fin. Une fin antérieure au début est refusée.
+
+### Progression
+
+Choisissez **Semaine** (7 jours), **Mois** (28 jours) ou **Semestre** (180 jours). La série compte les jours consécutifs avec au moins une tâche terminée.
+
+## Structure des données
+
+Il n’y a pas de base de données serveur. La clé `elisitra.v1` de localStorage contient un document JSON :
+
+| Collection ou champ | Contenu |
+|---|---|
+| `projects` | `n` (nom), `c` (couleur) |
+| `tasks` | `id`, `t` (titre), `p` (nom du projet), `due`, `done`, `at` (date d’achèvement) |
+| `notes` | `id`, `body` (Markdown), `upd` (dernière modification) |
+| `events` | `id`, `t` (titre), `date`, `s` (début), `e` (fin) |
+| `onb`, `lang`, `theme` | Accueil terminé, langue, thème |
+
+Les images sont dans la base IndexedDB `elisitra-img` (magasin `i`). Une note les référence ainsi : `![texte](img:identifiant/50)`.
+
+## Sécurité et données
+
+- **Local** : le code n’envoie les données à aucun serveur. Le partage d’une note passe par la fonction du système, à votre demande.
+- **Images distantes** : une note qui référence une image `https://` la charge depuis le site concerné.
+- **Pas de chiffrement** : les données et les fichiers de sauvegarde sont lisibles par toute personne qui y a accès.
+- **Validation** : les données chargées sont nettoyées. Si elles sont abîmées, l’application tente de conserver une copie `elisitra.v1.recovery-…`.
+- **Import** : il demande confirmation, remplace les données et garde l’état précédent sous `elisitra.v1.before-import` (sans bouton de restauration).
+
+### Sauvegarder et restaurer
+
+Dans les Réglages, **Exporter une sauvegarde** crée `e-lisitra-backup-AAAA-MM-JJ.json`, images référencées comprises. **Importer une sauvegarde** la restaure.
+
+> **Important :** effacer les données du site dans le navigateur supprime tout. Exportez régulièrement une sauvegarde et conservez-la ailleurs.
+
+### Limites connues
+
+- Pas de compte ni de synchronisation entre appareils.
+- Une image qui n’est plus utilisée est effacée lors d’un démarrage ultérieur, au moins 24 heures après son ajout. Les copies de secours conservent leurs images.
+- L’historique Annuler et Rétablir ne survit pas au rechargement.
+
+## Mises à jour
+
+Version documentée : **1.2.16** (cache `elisitra-v22`). Le Service Worker interroge d’abord le réseau et utilise le cache en cas d’échec. Une nouvelle version s’active sans attendre et supprime les anciens caches `elisitra-`.
+
+Pour publier une version :
+
+1. Modifiez `APP_VERSION` dans `index.html`.
+2. Changez le nom du cache `V` dans `sw.js`.
+3. Ajoutez à la liste `F` tout nouveau fichier nécessaire hors ligne.
+4. Vérifiez le chargement en ligne puis hors ligne.
+
+Le dépôt fourni ne contient pas de journal des modifications.
+
+## Contribution
+
+Le projet ne contient pas encore de guide de contribution. Avant de proposer une modification :
+
+- préservez la compatibilité des données `elisitra.v1` et `elisitra-img` ;
+- vérifiez les trois langues et les deux apparences, claire et sombre ;
+- testez sur mobile, sur grand écran et hors ligne ;
+- aucune suite de tests automatisés n’est fournie : décrivez vos vérifications.
+
+## Licence et crédits
+
+Aucun fichier de licence n’est présent : les conditions de réutilisation du projet ne sont pas définies.
+
+Police **Geist** : Copyright 2024 The Geist Project Authors ([vercel/geist-font](https://github.com/vercel/geist-font)).

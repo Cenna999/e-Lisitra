@@ -192,7 +192,7 @@ let _tt=0;const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.cla
 const P={clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',proj:'<rect x="4" y="4" width="4" height="14" rx="1.2"/><rect x="10" y="4" width="4" height="9" rx="1.2"/><rect x="16" y="4" width="4" height="11" rx="1.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',prog:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',filt:'<path d="M4 7h16M7 12h10M10 17h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12 4 4 10-10"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(n,s=18,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP_VERSION='1.2.15',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
+const APP_VERSION='1.2.16',KEY='elisitra.v1',COL=['#175cd3','#067647','#b54708','#7a3fd1','#c11574'],DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,TODAY=()=>ymd(new Date());
 const add=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?tr('just now'):m<60?tr('{n} min ago').replace('{n}',m):m<1440?tr('{n}h ago').replace('{n}',Math.round(m/60)):tr('{n}d ago').replace('{n}',Math.round(m/1440))};
@@ -242,7 +242,7 @@ const DICT={
 "Stay on track, every week":["Reste sur la bonne voie, chaque semaine","Tohizo ny dianao isan-kerinandro"],
 "Calendar and progress live together. Everything is stored on your phone and works offline.":["Calendrier et progrès vivent ensemble. Tout est stocké sur ton téléphone et fonctionne hors ligne.","Miara-miasa ny kalandrie sy ny fandrosoana. Voatahiry ao amin’ny findainao ny zava-drehetra ary mandeha na tsy misy internet aza."],
 "Review the outline":["Relire le plan","Hamarino ny drafitra"],"Write the launch note":["Rédiger la note de lancement","Hanoratra ny fanamarihana fandefasana"],"Prepare the demo":["Préparer la démo","Hanomana ny demo"],"Maths":["Maths","Matematika"],
-"A formula, a diagram and a checklist in the same note.":["Une formule, un schéma et une liste à cocher dans la même note.","Raikipohy, sary ary lisitra azo marihina ao anaty fanamarihana iray."],"Idea":["Idée","Hevitra"],"Draft":["Brouillon","Volavola"],"Ship":["Publication","Avoaka"],
+"A formula and a checklist in the same note.":["Une formule et une liste à cocher dans la même note.","Raikipohy sy lisitra azo marihina ao anaty fanamarihana iray."],"Idea":["Idée","Hevitra"],"Draft":["Brouillon","Volavola"],"Ship":["Publication","Avoaka"],
 "task":[["tâche","tâches"],["asa","asa"]],"project":[["projet","projets"],["tetikasa","tetikasa"]],"note":[["note","notes"],["fanamarihana","fanamarihana"]],"event":[["événement","événements"],["hetsika","hetsika"]],
 "day":[["jour","jours"],["andro","andro"]],"day late":[["jour de retard","jours de retard"],["andro tara","andro tara"]],"task left":[["tâche restante","tâches restantes"],["asa sisa","asa sisa"]]
 };
@@ -277,19 +277,33 @@ const ev=e=>`<div class="ev" style="--c:${evc(e.t)}" data-a="edit" data-v="${e.i
 const nt=n=>((n)=>{n={...n,body:n.body.replace(/!\[[^\]]*\]\(img:[^)]*\)/g,'')};return (n.body.split('\n').find(l=>l.trim())||tr('Untitled')).replace(/^#+\s*/,'').slice(0,60)||tr('Untitled')})(n);
 const fl=()=>`<div class="fl"><span>${tr('Idea')}</span><span>→</span><span>${tr('Draft')}</span><span>→</span><span>${tr('Ship')}</span></div>`;
 
+/* Formules : sous-ensemble LaTeX vers MathML ; texte brut si une commande est inconnue */
+function tex(src){const G={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',varepsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',phi:'φ',varphi:'φ',omega:'ω',Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Pi:'Π',Sigma:'Σ',Phi:'Φ',Omega:'Ω'},O={times:'×',cdot:'⋅',div:'÷',pm:'±',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',equiv:'≡',infty:'∞',to:'→',rightarrow:'→',Rightarrow:'⇒',iff:'⇔',Leftrightarrow:'⇔',in:'∈',notin:'∉',subset:'⊂',cup:'∪',cap:'∩',forall:'∀',exists:'∃',emptyset:'∅',partial:'∂',nabla:'∇',sum:'∑',prod:'∏',int:'∫',ldots:'…',cdots:'⋯',mid:'|','{':'{','}':'}'},F=['sin','cos','tan','ln','log','exp','lim','max','min','det'],SET={R:'ℝ',N:'ℕ',Z:'ℤ',Q:'ℚ',C:'ℂ'};
+ const T=src.match(/\\[a-zA-Z]+|\\.|\d+(?:[.,]\d+)?|\S/g)||[];let i=0;const bad=()=>{throw 0};
+ const row=end=>{let o='';while(i<T.length&&T[i]!==end)o+=term();if(end){if(T[i]!==end)bad();i++}return'<mrow>'+o+'</mrow>'};
+ const atom=()=>{const t=T[i++];if(t===undefined||'}^_&'.includes(t))bad();if(t=='{')return row('}');
+  if(t[0]=='\\'){const c=t.slice(1);if(G[c])return`<mi>${G[c]}</mi>`;if(O[c])return`<mo>${O[c]}</mo>`;if(F.includes(c))return`<mi>${c}</mi>`;
+   if(c=='frac'){const a=atom();return`<mfrac>${a}${atom()}</mfrac>`}if(c=='sqrt')return`<msqrt>${atom()}</msqrt>`;
+   if(c=='mathbb'){const m=atom().match(/^<mrow><mi>([RNZQC])<\/mi><\/mrow>$/);return m?`<mi>${SET[m[1]]}</mi>`:bad()}
+   if(c=='left'||c=='right')return atom();if(c==','||c==';'||c=='quad')return'<mspace width="0.4em"/>';bad()}
+  if(t=='-')return'<mo>−</mo>';
+  return /^\d/.test(t)?`<mn>${t}</mn>`:/^\p{L}$/u.test(t)?`<mi>${t}</mi>`:`<mo>${esc(t)}</mo>`};
+ const term=()=>{const big=/^\\(sum|prod|lim)$/.test(T[i]);let b=atom(),lo='',hi='';while(T[i]=='_'||T[i]=='^'){const u=T[i++]=='^';if(u?hi:lo)bad();u?hi=atom():lo=atom()}
+  if(!lo&&!hi)return b;const k=lo&&hi?(big?'munderover':'msubsup'):lo?(big?'munder':'msub'):(big?'mover':'msup');return`<${k}>${b}${lo}${hi}</${k}>`};
+ try{return`<math display="block">${row()}</math>`}catch{return esc(src)}}
 function md(s){let o='',code=0;const inl=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
  s.split('\n').forEach((l,i)=>{if(/^```/.test(l)){code=!code;o+=code?'<pre class="src" style="white-space:pre-wrap;min-height:0">':'</pre>';return}
  if(code){o+=esc(l)+'\n';return}let m;
  if(m=l.match(/^(#{1,3}) (.*)/))o+=`<h2 style="font-size:${22-m[1].length*2}px">${inl(m[2])}</h2>`;
  else if(m=l.match(/^- \[( |x)\] (.*)/i)){const d=m[1]!=' ';o+=`<div class="ck ${d?'done':''}" data-a="ck" data-v="${i}"><span class="cb">${d?ic('check',12):''}</span><span style="${d?'color:var(--sub)':''}">${inl(m[2])}</span></div>`}
  else if(m=l.match(/^[-*] (.*)/))o+=`<p>• ${inl(m[1])}</p>`;
- else if(m=l.match(/^\$\$(.*)\$\$$/))o+=`<div class="fm">${esc(m[1])}</div>`;
+ else if(m=l.match(/^\$\$(.*)\$\$$/))o+=`<div class="fm">${tex(m[1])}</div>`;
  else if(l.trim())o+=`<p>${inl(l)}</p>`});return code?o+'</pre>':o}
 
 function wel(i,t,p,ill,last){return`<div class="wl">${langSeg()}<div class="wtop"><div class="brand"><i class="logo" role="img" aria-label="e-lisitra"></i></div><button class="skip" data-a="start">${tr('Skip')}</button></div><div class="ill">${ill}</div><div class="dots">${[1,2,3].map(x=>`<i class="${x==i?'on':''}"></i>`).join('')}</div><h2>${t}</h2><p>${p}</p><button class="btn" style="margin-top:24px" data-a="${last?'start':'go'}" data-v="w${i+1}">${tr(last?'Get started':'Continue')}</button></div>`}
 const V={
  w1:()=>wel(1,tr('Plan every task, project by project'),tr('Capture tasks, group them into projects and see what is due today at a glance.'),rowH(tr('Review the outline'),`${tr('Personal')} · ${pn(2,'day late')}`,0,'2000-01-01')+rowH(tr('Write the launch note'),`${tr('Personal')} · ${tr('today')}`,0,'')+rowH(tr('Prepare the demo'),`${tr('Personal')} · ${tr('done')} ${ago(Date.now()-72e4)}`,1)),
- w2:()=>wel(2,tr('Notes that do more than text'),tr('Write in Markdown with checklists, headings, code and formulas.'),`<div class="card nc"><div class="tg">${tr('Maths')}<em>${tr('Edited')} ${ago(Date.now()-3*864e5)}</em></div><h3>Euler</h3><p>${tr('A formula, a diagram and a checklist in the same note.')}</p><div class="fm"><span>e<sup>iπ</sup> + 1 = 0</span></div>${fl()}</div>`),
+ w2:()=>wel(2,tr('Notes that do more than text'),tr('Write in Markdown with checklists, headings, code and formulas.'),`<div class="card nc"><div class="tg">${tr('Maths')}<em>${tr('Edited')} ${ago(Date.now()-3*864e5)}</em></div><h3>Euler</h3><p>${tr('A formula and a checklist in the same note.')}</p><div class="fm"><span>e<sup>iπ</sup> + 1 = 0</span></div><div class="ck done"><span class="cb">${ic('check',12)}</span><span>${tr('Review the outline')}</span></div></div>`),
  w3:()=>wel(3,tr('Stay on track, every week'),tr('Calendar and progress live together. Everything is stored on your phone and works offline.'),ev({id:0,t:tr('Prepare the demo'),s:'11:00',e:'12:00'})+`<div class="stats" style="padding:0"><div class="card stat"><span class="l">${tr('Done')}</span><b>12 / 18</b><span>66% ${tr('complete')}</span></div><div class="card stat"><span class="l">${tr('Streak')}</span><b>${pn(9,'day')}</b><span>${tr('best')}: ${pn(14,'day')}</span></div></div>`,1),
  Today:()=>{const td=TODAY(),o=DB.tasks.filter(t=>!t.done),lt=o.filter(late),soon=o.filter(t=>t.due>=td&&t.due<=add(td,7)),t0=new Date(td+'T00:00').getTime(),dd=DB.tasks.filter(t=>t.done&&t.at>=t0).length,pl=dd+o.filter(t=>t.due&&t.due<=td).length,v=pl?Math.round(dd/pl*100):0,R=26,C=2*Math.PI*R;
   return hd('Today',fmt(td,{weekday:'long',month:'long',day:'numeric'}),{x:`<button class="ib" data-a="set" aria-label="${tr('Settings')}">${ic('gear')}</button>`})+`<div class="card hero"><svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle class="rt" cx="32" cy="32" r="${R}"/><circle class="rv" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v/100)}" transform="rotate(-90 32 32)"/></svg><div><b>${pn(o.length,'task left')}</b><span>${dd} / ${pl} ${tr('done')} · ${v}%</span></div></div><div class="stats"><div class="card stat"><span class="l">${tr('Due soon')}</span><b>${soon.length}</b><span>${tr('tasks this week')}</span></div><div class="card stat"><span class="l">${tr('Overdue')}</span><b>${lt.length}</b><span>${lt.length?esc(lt[0].t):tr('All clear')}</span></div></div><div class="sh"><h2>${tr('Up next')}</h2><span data-a="tab" data-v="Projects">${tr('See all')}</span></div>`+(o.length?srt(o).slice(0,4).map(row).join(''):emptyS('No open tasks. Tap + to add one.','check'))+`<div class="sh" style="padding-top:0"><h2>${tr('Projects')}</h2></div>`+DB.projects.slice(0,3).map(projC).join('')+'<div style="height:24px"></div>'},
@@ -432,6 +446,12 @@ const edit=(n,id,L,done)=>{const re=new RegExp(`!\\[([^\\]]*)\\]\\(img:${id}(?:/
  const vv=window.visualViewport,fit=()=>{const k=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;d.style.marginBottom=k>80?k+'px':'';d.style.maxHeight=vv?vv.height-12+'px':''};if(vv){fit();vv.addEventListener('resize',fit);d.addEventListener('close',()=>vv.removeEventListener('resize',fit))}};
 const dump=async data=>{const out={};for(const n of data.notes)for(const m of n.body.matchAll(/\]\(img:(\w+)/g)){const b=await get(m[1]);if(b)out[m[1]]=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}return out};
 const restore=async o=>{for(const[id,u]of Object.entries(o||{}))if(/^data:image\/(jpeg|png|webp);/.test(u))await put(id,await(await fetch(u)).blob())};
+/* Supprime les images qu'aucune donnée enregistrée (copies de secours comprises) ne référence ; celles de moins de 24 h sont gardées */
+const gc=async()=>{if(raw===null||corrupt||locked)return;const keys=await run('readonly',s=>s.getAllKeys()),used=new Set();
+ const text=[JSON.stringify(DB),...Object.keys(localStorage).filter(k=>k.startsWith(KEY)).map(k=>localStorage.getItem(k))].join('\n');
+ for(const m of text.matchAll(/\]\(img:(\w+)/g))used.add(m[1]);
+ for(const id of keys)if(!used.has(id)&&Date.now()-parseInt(String(id).slice(0,-4),36)>864e5)await run('readwrite',s=>s.delete(id))};
+setTimeout(()=>gc().catch(()=>{}),3000);
 const api={put,ready,ask,edit,dump,restore,icon:k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`,pick:()=>document.getElementById('nimf').click()};
 document.getElementById('nimf').onchange=e=>{const f=[...e.target.files];e.target.value='';api.insert(f)};
 const shut=()=>document.querySelectorAll('.nmenu[open]:not(.out)').forEach(m=>{m.classList.add('out');setTimeout(()=>{m.open=false;m.classList.remove('out')},140)});
@@ -491,7 +511,7 @@ md=function(src){const A=src.split('\n');let o='',list='';const close=()=>{if(li
    else if(/^---+\s*$/.test(l))o+='<hr>';
    else if(m=l.match(/^> ?(.*)/))o+=`<blockquote><p>${inl(m[1])}</p></blockquote>`;
    else if(l.startsWith('|')&&/^\|[\s:|-]+$/.test(A[i+1]||'')){const row=(r,t)=>'<tr>'+cells(r).map(c=>`<${t}>${inl(c.trim())}</${t}>`).join('')+'</tr>';o+='<div class="tw"><table>'+row(l,'th');i++;while((A[i+1]||'').startsWith('|'))o+=row(A[++i],'td');o+='</table></div>'}
-   else if(m=l.match(/^\$\$(.*)\$\$$/))o+=`<div class="fm">${esc(m[1])}</div>`;
+   else if(m=l.match(/^\$\$(.*)\$\$$/))o+=`<div class="fm">${tex(m[1])}</div>`;
    else if(l.trim())o+=`<p>${inl(l)}</p>`}}
  close();return o||`<p>${L('Note vide. Écris dans le mode Source.','Foana ny fanamarihana. Manorata ao amin’ny Loharano.','Empty note. Write in Source mode.')}</p>`};
 const TOOLS=()=>[['img',NI.icon('img'),L('Insérer une image','Hampiditra sary','Insert Image')],['h','H',L('Titre','Lohateny','Heading')],['b','B',L('Gras','Matevina','Bold')],['i','I',L('Italique','Mitongilana','Italic')],['s','S̶',L('Barré','Voatsipika','Strikethrough')],['ul','•',L('Liste à puces','Lisitra misy teboka','Bulleted list')],['ol','1.',L('Liste numérotée','Lisitra misy laharana','Numbered list')],['ck','☑',L('Case à cocher','Boaty marihina','Checkbox')],['q','❝',L('Citation','Teny nindramina','Quote')],['link','🔗︎',L('Lien','Rohy','Link')],['table','▦',L('Tableau','Tabilao','Table')],['code','</>',L('Code','Kaody','Code')],['hr','—',L('Séparateur','Tsipika mpanasaraka','Divider')]];
